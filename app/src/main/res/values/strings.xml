@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AarogyaSathi</string>
+    <string name="tagline">Healthcare, closer to you.</string>
+    <string name="select_language">Select Your Language</string>
+    <string name="select_language_subtitle">Choose your preferred language for the app</string>
+    <string name="continue_btn">Continue</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_assistant">AI Assistant</string>
+    <string name="nav_emergency">Emergency</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Location Status -->
+    <string name="live_location_active">Live location active</string>
+    <string name="location_unavailable">Location unavailable</string>
+    <string name="updating_nearby_hospitals">Updating nearby hospitals...</string>
+    <string name="permission_required_title">Location Permission Required</string>
+    <string name="permission_required_desc">AarogyaSathi needs your device location to discover the nearest verified hospitals, clinics, and emergency services around you.</string>
+    <string name="grant_permission">Enable Location</string>
+    <string name="use_default_location">Use Sample City</string>
+
+    <!-- Filters & Search -->
+    <string name="search_hospitals">Search hospitals, clinics...</string>
+    <string name="filter_all">All</string>
+    <string name="filter_government">Government</string>
+    <string name="filter_private">Private</string>
+    <string name="filter_emergency">Emergency</string>
+    <string name="filter_high_rated">Highly Rated</string>
+    <string name="filter_nearest">Nearest</string>
+    <string name="search_radius">Search Radius</string>
+
+    <!-- Actions -->
+    <string name="call_hospital">Call</string>
+    <string name="get_directions">Directions</string>
+    <string name="view_details">View Details</string>
+    <string name="start_navigation">Start Navigation</string>
+    <string name="recenter_map">My Location</string>
+    <string name="ask_ai">Ask AI Assistant</string>
+
+    <!-- Emergency -->
+    <string name="emergency_btn">EMERGENCY</string>
+    <string name="emergency_assistance">Emergency Assistance</string>
+    <string name="nearest_facility">Nearest Healthcare Facility</string>
+    <string name="call_emergency_services">Call Ambulance (108)</string>
+    <string name="call_national_emergency">Call Emergency (112)</string>
+    <string name="call_hospital_direct">Call Hospital Directly</string>
+
+    <!-- Details -->
+    <string name="address">Address</string>
+    <string name="phone">Phone Number</string>
+    <string name="website">Website</string>
+    <string name="rating">Rating</string>
+    <string name="status_open">Open 24/7</string>
+    <string name="status_closed">Closed</string>
+    <string name="verified_badge">Verified Healthcare Center</string>
+    <string name="doctor_info_title">Doctors</string>
+    <string name="doctor_info_unavailable">Doctor information is not available from the current data source.</string>
+    <string name="services_offered">Available Services</string>
+
+    <!-- Transportation -->
+    <string name="transport_recommendation">Intelligent Transport Recommendation</string>
+    <string name="recommended">Recommended</string>
+    <string name="mode_car">Car / Taxi</string>
+    <string name="mode_bike">Two-Wheeler</string>
+    <string name="mode_walk">Walking</string>
+
+    <!-- AI & Safety -->
+    <string name="non_diagnostic_disclaimer">AarogyaSathi is a non-diagnostic locator. For medical emergencies, always call emergency services immediately.</string>
+    <string name="ai_placeholder">Ask about nearby hospitals, travel times...</string>
+    
+    <!-- Offline & Network -->
+    <string name="offline_warning">Internet connection unavailable. Showing cached hospitals.</string>
+    <string name="no_hospitals_found">No hospitals found within selected radius. Try increasing search radius.</string>
+</resources>

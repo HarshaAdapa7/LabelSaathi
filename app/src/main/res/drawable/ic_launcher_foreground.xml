@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Round green border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#0F766E"
+        android:strokeWidth="6"
+        android:pathData="M54,12 A42,42 0 1,1 53.99,12" />
+    <!-- Subtle background container in light green/teal -->
+    <path
+        android:fillColor="#F0FDFA"
+        android:pathData="M54,28 C64,28 72,36 72,46 C72,56 64,64 54,64 C44,64 36,56 36,46 C36,36 44,28 54,28 Z" />
+    <!-- Green Plus Symbol in center -->
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M46,38 h16 v12 h16 v12 h-16 v16 h-16 v-16 h-16 v-12 h16 z" />
+</vector>
+

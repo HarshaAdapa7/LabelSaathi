@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AarogyaSathi</string>
+    <string name="tagline">स्वास्थ्य सेवा, आपके करीब।</string>
+    <string name="select_language">अपनी भाषा चुनें</string>
+    <string name="select_language_subtitle">ऐप के लिए अपनी पसंदीदा भाषा चुनें</string>
+    <string name="continue_btn">जारी रखें</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">होम</string>
+    <string name="nav_map">मैप</string>
+    <string name="nav_assistant">AI सहायक</string>
+    <string name="nav_emergency">आपातकालीन</string>
+    <string name="nav_settings">सेटिंग्स</string>
+
+    <!-- Location Status -->
+    <string name="live_location_active">लाइव लोकेशन सक्रिय है</string>
+    <string name="location_unavailable">लोकेशन उपलब्ध नहीं है</string>
+    <string name="updating_nearby_hospitals">निकटतम अस्पताल खोजे जा रहे हैं...</string>
+    <string name="permission_required_title">लोकेशन अनुमति आवश्यक है</string>
+    <string name="permission_required_desc">AarogyaSathi को आपके आसपास के निकटतम अस्पतालों और आपातकालीन सेवाओं को खोजने के लिए लोकेशन की आवश्यकता है।</string>
+    <string name="grant_permission">लोकेशन चालू करें</string>
+    <string name="use_default_location">नमूना शहर का उपयोग करें</string>
+
+    <!-- Filters & Search -->
+    <string name="search_hospitals">अस्पताल, क्लीनिक खोजें...</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_government">सरकारी</string>
+    <string name="filter_private">निजी</string>
+    <string name="filter_emergency">इमरजेंसी</string>
+    <string name="filter_high_rated">उच्च रेटिंग</string>
+    <string name="filter_nearest">निकटतम</string>
+    <string name="search_radius">खोज दायरा</string>
+
+    <!-- Actions -->
+    <string name="call_hospital">कॉल</string>
+    <string name="get_directions">रास्ता</string>
+    <string name="view_details">विवरण</string>
+    <string name="start_navigation">नेविगेशन शुरू करें</string>
+    <string name="recenter_map">मेरा स्थान</string>
+    <string name="ask_ai">AI से पूछें</string>
+
+    <!-- Emergency -->
+    <string name="emergency_btn">आपातकालीन 🚨</string>
+    <string name="emergency_assistance">आपातकालीन सहायता</string>
+    <string name="nearest_facility">निकटतम स्वास्थ्य केंद्र</string>
+    <string name="call_emergency_services">एम्बुलेंस को कॉल करें (108)</string>
+    <string name="call_national_emergency">आपातकालीन कॉल (112)</string>
+    <string name="call_hospital_direct">अस्पताल को सीधे कॉल करें</string>
+
+    <!-- Details -->
+    <string name="address">पता</string>
+    <string name="phone">फोन नंबर</string>
+    <string name="website">वेबसाइट</string>
+    <string name="rating">रेटिंग</string>
+    <string name="status_open">24/7 खुला है</string>
+    <string name="status_closed">बंद है</string>
+    <string name="verified_badge">सत्यापित स्वास्थ्य केंद्र</string>
+    <string name="doctor_info_title">डॉक्टर्स</string>
+    <string name="doctor_info_unavailable">वर्तमान डेटा स्रोत से डॉक्टरों की जानकारी उपलब्ध नहीं है।</string>
+    <string name="services_offered">उपलब्ध सेवाएं</string>
+
+    <!-- Transportation -->
+    <string name="transport_recommendation">स्मार्ट परिवहन सुझाव</string>
+    <string name="recommended">अनुशंसित</string>
+    <string name="mode_car">कार / टैक्सी</string>
+    <string name="mode_bike">दोपहिया</string>
+    <string name="mode_walk">पैदल</string>
+
+    <!-- AI & Safety -->
+    <string name="non_diagnostic_disclaimer">AarogyaSathi एक गैर-नैदानिक लोकेटर है। चिकित्सीय आपात स्थिति में तुरंत आपातकालीन सेवाओं से संपर्क करें।</string>
+    <string name="ai_placeholder">निकटतम अस्पतालों, यात्रा समय के बारे में पूछें...</string>
+    
+    <!-- Offline & Network -->
+    <string name="offline_warning">इंटरनेट कनेक्शन उपलब्ध नहीं है। सहेजे गए अस्पताल दिखाए जा रहे हैं।</string>
+    <string name="no_hospitals_found">चयनित दायरे में कोई अस्पताल नहीं मिला। खोज दायरा बढ़ाएँ।</string>
+</resources>

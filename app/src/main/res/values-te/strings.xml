@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AarogyaSathi</string>
+    <string name="tagline">వైద్యం, మీ చెంతనే.</string>
+    <string name="select_language">మీ భాషను ఎంచుకోండి</string>
+    <string name="select_language_subtitle">యాప్ కోసం మీ ప్రాధాన్యత భాషను ఎంచుకోండి</string>
+    <string name="continue_btn">కొనసాగించండి</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">హోమ్</string>
+    <string name="nav_map">మ్యాప్</string>
+    <string name="nav_assistant">AI అసిస్టెంట్</string>
+    <string name="nav_emergency">అత్యవసరం</string>
+    <string name="nav_settings">సెట్టింగ్‌లు</string>
+
+    <!-- Location Status -->
+    <string name="live_location_active">లైవ్ లొకేషన్ యాక్టివ్‌గా ఉంది</string>
+    <string name="location_unavailable">లొకేషన్ అందుబాటులో లేదు</string>
+    <string name="updating_nearby_hospitals">సమీప ఆసుపత్రులను వెతుకుతోంది...</string>
+    <string name="permission_required_title">లొకేషన్ అనుమతి అవసరం</string>
+    <string name="permission_required_desc">మీ చుట్టుపక్కల ఉన్న సమీప ఆసుపత్రులు మరియు అత్యవసర సేవలను కనుగొనడానికి AarogyaSathi కి లొకేషన్ అనుమతి అవసరం.</string>
+    <string name="grant_permission">లొకేషన్ ఆన్ చేయండి</string>
+    <string name="use_default_location">నమూనా నగరం ఉపయోగించండి</string>
+
+    <!-- Filters & Search -->
+    <string name="search_hospitals">ఆసుపత్రులు, క్లినిక్‌ల కోసం వెతకండి...</string>
+    <string name="filter_all">అన్నీ</string>
+    <string name="filter_government">ప్రభుత్వ</string>
+    <string name="filter_private">ప్రైవేట్</string>
+    <string name="filter_emergency">అత్యవసర</string>
+    <string name="filter_high_rated">ఉత్తమ రేటింగ్</string>
+    <string name="filter_nearest">సమీపంలో ఉన్నవి</string>
+    <string name="search_radius">శోధన పరిధి</string>
+
+    <!-- Actions -->
+    <string name="call_hospital">కాల్</string>
+    <string name="get_directions">దారి</string>
+    <string name="view_details">వివరాలు</string>
+    <string name="start_navigation">నావిగేషన్ ప్రారంభించండి</string>
+    <string name="recenter_map">నా స్థానం</string>
+    <string name="ask_ai">AI ని అడగండి</string>
+
+    <!-- Emergency -->
+    <string name="emergency_btn">అత్యవసరం 🚨</string>
+    <string name="emergency_assistance">అత్యవసర సహాయం</string>
+    <string name="nearest_facility">అతి సమీప ఆసుపత్రి</string>
+    <string name="call_emergency_services">అంబులెన్స్ కాల్ చేయండి (108)</string>
+    <string name="call_national_emergency">అత్యవసర కాల్ (112)</string>
+    <string name="call_hospital_direct">ఆసుపత్రికి నేరుగా కాల్ చేయండి</string>
+
+    <!-- Details -->
+    <string name="address">చిరునామా</string>
+    <string name="phone">ఫోన్ నంబర్</string>
+    <string name="website">వెబ్‌సైట్</string>
+    <string name="rating">రేటింగ్</string>
+    <string name="status_open">24/7 తెరిచి ఉంది</string>
+    <string name="status_closed">మూసివేయబడింది</string>
+    <string name="verified_badge">ధృవీకరించబడిన ఆరోగ్య కేంద్రం</string>
+    <string name="doctor_info_title">వైద్యులు</string>
+    <string name="doctor_info_unavailable">ప్రస్తుత డేటా సోర్స్ నుండి వైద్యుల సమాచారం అందుబాటులో లేదు.</string>
+    <string name="services_offered">అందుబాటులో ఉన్న సేవలు</string>
+
+    <!-- Transportation -->
+    <string name="transport_recommendation">స్మార్ట్ ప్రయాణ సలహా</string>
+    <string name="recommended">సిఫార్సు చేయబడింది</string>
+    <string name="mode_car">కారు / క్యాబ్</string>
+    <string name="mode_bike">బైక్ / స్కూటర్</string>
+    <string name="mode_walk">నడక</string>
+
+    <!-- AI & Safety -->
+    <string name="non_diagnostic_disclaimer">AarogyaSathi అనేది రోగ నిర్ధారణ యాప్ కాదు. వైద్య అత్యవసర పరిస్థితుల్లో వెంటనే ఎమర్జెన్సీ నంబర్‌కు కాల్ చేయండి.</string>
+    <string name="ai_placeholder">సమీప ఆసుపత్రులు, ప్రయాణ సమయం గురించి అడగండి...</string>
+    
+    <!-- Offline & Network -->
+    <string name="offline_warning">ఇంటర్నెట్ కనెక్షన్ లేదు. సేవ్ చేయబడిన ఆసుపత్రులు చూపిస్తోంది.</string>
+    <string name="no_hospitals_found">ఎంచుకున్న పరిధిలో ఆసుపత్రులు కనుగొనబడలేదు. పరిధిని పెంచండి.</string>
+</resources>
