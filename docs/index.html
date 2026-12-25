@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabelSaathi — Offline Regional Language Label Reader (MVP)</title>
+  <meta name="description" content="Interactive MVP preview of LabelSaathi, an offline-first Android accessibility app that reads medicine and food packaging labels in Telugu and Hindi on-device." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="light" data-large-text="false">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="LabelSaathi home">
+        <span class="brand-mark" aria-hidden="true">LS</span>
+        <span class="brand-text">
+          <strong>LabelSaathi</strong>
+          <small>Offline Regional Label Reader</small>
+        </span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#mvp">Live MVP</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#pitch">Pitch Deck</a>
+        <a href="https://github.com/HarshaAdapa7/LabelSaathi" target="_blank" rel="noopener noreferrer" class="btn-outline-sm">GitHub Repo ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero + Interactive Phone MVP -->
+    <section class="hero container" id="mvp">
+      <div class="hero-copy">
+        <div class="pill-row">
+          <span class="hero-pill pill-teal">iQOO 16 Sneak Peek · TechQuest</span>
+          <span class="hero-pill pill-forest">100% On-Device · No Login</span>
+        </div>
+        <h1>Read &amp; hear medicine and food labels in <span class="accent-text">Telugu &amp; Hindi</span> — offline.</h1>
+        <p class="hero-lead">
+          LabelSaathi helps elderly and regional-language users understand English and Hindi packaging labels using on-device OCR, deterministic section grouping, offline translation, and speech playback. No photos stored or uploaded.
+        </p>
+
+        <div class="honest-notice" role="note">
+          <span class="notice-dot" aria-hidden="true"></span>
+          <p>
+            <strong>Interactive Web MVP Preview:</strong> Built from the real Kotlin Android app (<code>CameraX + ML Kit v2 + Room + TTS</code>). Try sample labels, upload a photo to check brightness/glare, or paste custom text to run the exact ported <code>LabelSectionParser</code>.
+          </p>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" class="btn-primary" id="heroTrySample">Scan Paracetamol Sample</button>
+          <a href="#pitch" class="btn-secondary">Open Pitch Slides</a>
+          <a href="https://github.com/HarshaAdapa7/LabelSaathi" target="_blank" rel="noopener noreferrer" class="btn-ghost">View Android Source →</a>
+        </div>
+
+        <dl class="quick-stats">
+          <div>
+            <dt>Offline Stack</dt>
+            <dd>CameraX · ML Kit · Room</dd>
+          </div>
+          <div>
+            <dt>UI Languages</dt>
+            <dd>EN · తెలుగు · हिन्दी</dd>
+          </div>
+          <div>
+            <dt>Cloud Uploads</dt>
+            <dd>0 bytes · 100% Local</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Phone MVP Device Frame -->
+      <div class="phone-stage" aria-label="Interactive LabelSaathi app preview">
+        <div class="phone-controls-top">
+          <div class="lang-switch" role="group" aria-label="App display language">
+            <button type="button" data-ui-lang="en" class="active">EN</button>
+            <button type="button" data-ui-lang="te">తెలుగు</button>
+            <button type="button" data-ui-lang="hi">हिन्दी</button>
+          </div>
+          <button type="button" class="icon-toggle" id="themeToggle" title="Toggle High-Contrast Dark Mode" aria-label="Toggle dark mode">🌙</button>
+        </div>
+
+        <div class="phone-frame" id="phoneFrame">
+          <div class="phone-statusbar">
+            <span class="status-time" id="statusTime">22:25</span>
+            <span class="phone-camera-notch" aria-hidden="true"></span>
+            <span class="status-net" id="networkBadge">Offline Ready</span>
+          </div>
+
+          <!-- App Top Bar -->
+          <div class="app-topbar">
+            <div class="app-brand-mini">
+              <span class="mini-dot"></span>
+              <span id="appNameText">LabelSaathi</span>
+            </div>
+            <button type="button" class="status-pill-btn" id="connectivityToggle" title="Simulate Online/Offline state">
+              <span class="pill-dot"></span>
+              <span id="connectivityLabel">Offline</span>
+            </button>
+          </div>
+
+          <!-- App Screen Container -->
+          <div class="app-content" id="appContent">
+            <!-- SCAN SCREEN -->
+            <section class="app-screen active" id="screen-scan" aria-label="Scan Screen">
+              <div class="target-lang-bar">
+                <span class="target-label">Translate to:</span>
+                <div class="segmented" role="group" aria-label="Target translation language">
+                  <button type="button" data-target-lang="te" class="active">తెలుగు</button>
+                  <button type="button" data-target-lang="hi">हिन्दी</button>
+                </div>
+              </div>
+
+              <div class="viewfinder" id="viewfinder">
+                <img id="uploadedPreview" alt="Uploaded label preview" hidden />
+                <div class="vf-scrim">
+                  <div class="vf-frame">
+                    <span class="corner tl"></span>
+                    <span class="corner tr"></span>
+                    <span class="corner bl"></span>
+                    <span class="corner br"></span>
+                    <div class="vf-sample-preview" id="vfSamplePreview">
+                      <span class="vf-chip">SAMPLE PACKAGING</span>
+                      <strong id="vfPreviewTitle">Paracetamol Tablets IP 500mg</strong>
+                      <p id="vfPreviewText">Dosage: Take 1 tablet twice daily after food. Warning: Keep out of reach of children.</p>
+                    </div>
+                    <div class="scan-laser" id="scanLaser" hidden></div>
+                  </div>
+                  <p class="vf-hint" id="alignLabelHint">Hold the label flat inside the frame and tap Scan</p>
+                  <div class="vf-pipeline-status" id="pipelineStatus" hidden>
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span id="pipelinePhaseText">Checking photo clarity…</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="qualityBanner" class="quality-banner" hidden></div>
+
+              <!-- Sample Selector Pills -->
+              <div class="sample-picker">
+                <div class="sample-picker-head">
+                  <span>Try a label sample</span>
+                  <button type="button" class="link-btn" id="openCustomTextBtn">Paste Custom Text</button>
+                </div>
+                <div class="sample-chips" id="sampleChips"></div>
+              </div>
+
+              <!-- Custom text drawer -->
+              <div class="custom-drawer" id="customDrawer" hidden>
+                <label for="customLabelInput">Paste label text (runs real <code>LabelSectionParser</code>)</label>
+                <textarea id="customLabelInput" rows="4" placeholder="Example:&#10;Ibuprofen Tablets 400mg&#10;Dosage: Take 1 tablet after food&#10;Warning: Consult doctor if pregnant&#10;Expiry: 08/2028 Store cool and dry"></textarea>
+                <div class="custom-drawer-actions">
+                  <button type="button" class="btn-mini-secondary" id="closeCustomDrawer">Cancel</button>
+                  <button type="button" class="btn-mini-primary" id="parseCustomBtn">Parse &amp; View Result</button>
+                </div>
+              </div>
+
+              <!-- Primary Capture Controls -->
+              <div class="scan-actions">
+                <label class="btn-gallery" for="photoUploadInput">
+                  <span>🖼</span>
+                  <span id="pickPhotoLabel">Gallery</span>
+                </label>
+                <input type="file" id="photoUploadInput" accept="image/*" hidden />
+                <button type="button" class="btn-capture" id="captureBtn">
+                  <span class="capture-ring"></span>
+                  <span id="captureLabelText">Scan Label</span>
+                </button>
+                <button type="button" class="btn-contrast" id="contrastToggle" title="Toggle contrast boost">
+                  <span>◐</span>
+                  <span id="contrastLabel">Contrast</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- RESULT SCREEN -->
+            <section class="app-screen" id="screen-result" aria-label="Result Screen">
+              <div class="result-header">
+                <div>
+                  <span class="cat-badge" id="resultCategoryBadge">Medicine</span>
+                  <h2 id="resultTitle">Paracetamol Tablets IP 500mg</h2>
+                </div>
+                <button type="button" class="bookmark-btn" id="resultBookmarkBtn" aria-label="Save scan">☆</button>
+              </div>
+
+              <div class="confidence-strip" id="confidenceStrip">
+                <div>
+                  <span id="confidenceLabelText">Reading confidence</span>
+                  <strong id="confidenceValue">91%</strong>
+                </div>
+                <div class="conf-bar"><span id="confidenceFill" style="width:91%"></span></div>
+              </div>
+
+              <div class="alert-banner alert-amber" id="lowConfidenceBanner" hidden>
+                <strong>⚠ Low confidence</strong>
+                <p id="lowConfidenceText"></p>
+              </div>
+
+              <div class="alert-banner alert-info" id="customNoteBanner" hidden>
+                <strong>Deterministic parser output (custom text)</strong>
+                <p>Sections below were grouped verbatim by the ported Kotlin <code>LabelSectionParser</code>. Live offline neural translation requires the native Android ML Kit pack, so no machine-guessed medical text is fabricated here.</p>
+              </div>
+
+              <div class="alert-banner alert-info" id="teluguOcrBanner" hidden>
+                <p id="teluguOcrNoticeText"></p>
+              </div>
+
+              <!-- Audio Playback Bar -->
+              <div class="audio-bar">
+                <button type="button" class="btn-listen" id="listenBtn">
+                  <span id="listenIcon">🔊</span>
+                  <span id="listenBtnLabel">Listen (తెలుగు)</span>
+                </button>
+                <button type="button" class="btn-share-sm" id="copyResultBtn" title="Copy text">📋</button>
+              </div>
+              <p class="tts-feedback" id="ttsFeedback" hidden></p>
+
+              <!-- Sections List -->
+              <div class="sections-list" id="sectionsList"></div>
+
+              <!-- Safety Disclaimer -->
+              <div class="disclaimer-card">
+                <strong id="medicalDisclaimerTitle">Safety Reminder</strong>
+                <p id="medicalDisclaimerBody"></p>
+              </div>
+
+              <button type="button" class="btn-scan-again" id="scanAgainBtn">Scan Another</button>
+            </section>
+
+            <!-- HISTORY SCREEN -->
+            <section class="app-screen" id="screen-history" aria-label="History Screen">
+              <div class="screen-head-row">
+                <div>
+                  <h2 id="historyTitle">Saved Scans</h2>
+                  <p class="muted-sm" id="historySubtitle">Stored privately on this phone only</p>
+                </div>
+                <button type="button" class="link-danger" id="clearHistoryBtn">Clear All</button>
+              </div>
+
+              <input type="search" id="historySearch" class="search-input" placeholder="Search medicine, food, or text…" />
+
+              <div class="filter-row">
+                <button type="button" class="filter-chip active" data-filter="all" id="filterAllBtn">All</button>
+                <button type="button" class="filter-chip" data-filter="saved" id="filterSavedBtn">Saved</button>
+              </div>
+
+              <div class="history-list" id="historyList"></div>
+            </section>
+
+            <!-- MODELS & SETTINGS SCREEN -->
+            <section class="app-screen" id="screen-models" aria-label="Models and Settings Screen">
+              <h2 id="modelsTitle">Language Packs</h2>
+              <p class="muted-sm" id="modelsSubtitle">Manage offline translation, speech voices, and readability</p>
+
+              <h3 class="section-kicker" id="offlinePacksHeader">Offline Translation Models</h3>
+              <div class="packs-list" id="packsList"></div>
+
+              <h3 class="section-kicker" id="voiceStatusHeader">Device Speech Voices (TTS)</h3>
+              <div class="tts-status-list" id="ttsStatusList"></div>
+
+              <h3 class="section-kicker" id="preferencesHeader">Reading &amp; Accessibility</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <strong id="uiLanguageTitle">App Display Language</strong>
+                  </div>
+                  <select id="uiLangSelect" aria-label="App Display Language">
+                    <option value="en">English</option>
+                    <option value="te">తెలుగు (Telugu)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row column">
+                  <strong id="speechSpeedTitle">Speaking Speed</strong>
+                  <div class="segmented wide" id="speedSelector">
+                    <button type="button" data-speed="0.65">0.65× Slow</button>
+                    <button type="button" data-speed="0.78" class="active">0.78× Clear</button>
+                    <button type="button" data-speed="1.0">1.0× Normal</button>
+                  </div>
+                </div>
+
+                <label class="setting-toggle">
+                  <div>
+                    <strong id="autoSpeakTitle">Speak automatically after scan</strong>
+                    <small id="autoSpeakSubtitle">Reads the translated label aloud when ready</small>
+                  </div>
+                  <input type="checkbox" id="autoSpeakToggle" />
+                </label>
+
+                <label class="setting-toggle">
+                  <div>
+                    <strong id="largeTextTitle">Extra-large text</strong>
+                    <small id="largeTextSubtitle">Increases readability across all screens</small>
+                  </div>
+                  <input type="checkbox" id="largeTextToggle" />
+                </label>
+
+                <label class="setting-toggle">
+                  <div>
+                    <strong id="contrastBoostTitle">Boost label contrast before reading</strong>
+                    <small id="contrastBoostSubtitle">Helpful for shiny strips or faint nutrition tables</small>
+                  </div>
+                  <input type="checkbox" id="contrastBoostSettingToggle" checked />
+                </label>
+
+                <label class="setting-toggle">
+                  <div>
+                    <strong id="speakDisclaimerTitle">Speak safety reminder</strong>
+                    <small id="speakDisclaimerSubtitle">Adds a brief reminder to verify medicine dosages</small>
+                  </div>
+                  <input type="checkbox" id="speakDisclaimerToggle" checked />
+                </label>
+              </div>
+
+              <div class="info-card">
+                <strong id="privacyTitle">100% On-Device &amp; Private</strong>
+                <p id="privacyBody"></p>
+              </div>
+              <div class="info-card">
+                <strong id="scriptNoteTitle">Script Support Note</strong>
+                <p id="scriptNoteBody"></p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Bottom Navigation Bar -->
+          <nav class="app-bottom-nav" aria-label="App navigation">
+            <button type="button" class="nav-tab active" data-screen="scan">
+              <span class="nav-icon">📷</span>
+              <span id="navScanLabel">Scan</span>
+            </button>
+            <button type="button" class="nav-tab" data-screen="result">
+              <span class="nav-icon">📄</span>
+              <span id="navResultLabel">Result</span>
+            </button>
+            <button type="button" class="nav-tab" data-screen="history">
+              <span class="nav-icon">🕘</span>
+              <span id="navHistoryLabel">History</span>
+            </button>
+            <button type="button" class="nav-tab" data-screen="models">
+              <span class="nav-icon">⚙</span>
+              <span id="navModelsLabel">Models</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Section -->
+    <section class="band" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">On-Device Pipeline</span>
+          <h2>Zero cloud calls after one-time language pack setup</h2>
+          <p>Every stage in the native Android app runs locally on the handset — from glare/blur inspection to deterministic section grouping and speech playback.</p>
+        </div>
+
+        <ol class="pipeline-grid">
+          <li class="pipe-card">
+            <span class="pipe-num">01</span>
+            <h3>CameraX / Photo Picker</h3>
+            <p>Live preview with tap-to-focus, flash toggle, zoom slider, and zero-permission Photo Picker fallback.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">02</span>
+            <h3>ImageQualityAnalyzer</h3>
+            <p>EXIF rotation, low-light / glare / blur detection, and optional grayscale contrast boost for glossy strips.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">03</span>
+            <h3>ML Kit OCR v2</h3>
+            <p>On-device Latin &amp; Devanagari text recognition with per-line confidence reporting.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">04</span>
+            <h3>Language ID</h3>
+            <p>ML Kit on-device language identification routes English or Hindi packs cleanly.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">05</span>
+            <h3>LabelSectionParser</h3>
+            <p>Deterministic, hallucination-free grouping into Warnings, Dosage, Expiry, Ingredients &amp; Nutrition.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">06</span>
+            <h3>ML Kit Translate</h3>
+            <p>Offline ~30 MB packs for English ↔ Telugu / Hindi. Flags missing packs honestly.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">07</span>
+            <h3>Android TTS</h3>
+            <p>Speaks <code>te-IN</code>, <code>hi-IN</code>, <code>en-IN</code> at adjustable clarity rates (0.65×–1.0×) with safety reminder.</p>
+          </li>
+          <li class="pipe-card">
+            <span class="pipe-num">08</span>
+            <h3>Room Database</h3>
+            <p>Local-only scan history with search, bookmarks, filters, and delete/clear controls.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Pitch Deck Section -->
+    <section class="container pitch-section" id="pitch">
+      <div class="section-head">
+        <span class="eyebrow">Hackathon Pitch Deck</span>
+        <h2>Slide walkthrough for reviewers</h2>
+        <p>Navigate with buttons or Left / Right arrow keys.</p>
+      </div>
+
+      <div class="deck-card" tabindex="0" id="deckCard" aria-label="Pitch deck slides">
+        <div class="deck-progress"><span id="deckProgressBar" style="width:16.6%"></span></div>
+        <div class="slide-viewport" id="slideViewport">
+          <article class="slide active" data-slide="0">
+            <span class="slide-tag">01 / Problem</span>
+            <h3>Critical packaging labels are printed in small English — inaccessible to millions.</h3>
+            <p>Elderly and rural Telugu/Hindi-speaking users struggle to read medicine dosages, warnings, expiry dates, and food allergens — especially on shiny blister strips or in low connectivity.</p>
+            <div class="slide-bullets">
+              <div><strong>Dense, glossy packaging</strong><span>Glare and tiny fonts defeat quick squinting.</span></div>
+              <div><strong>Medical safety stakes</strong><span>Guessing or hallucinating dosages is dangerous.</span></div>
+              <div><strong>Offline reality</strong><span>Pharmacies and rural areas often lack reliable data.</span></div>
+            </div>
+          </article>
+
+          <article class="slide" data-slide="1">
+            <span class="slide-tag">02 / Solution</span>
+            <h3>LabelSaathi: Point, Read, Translate &amp; Listen — 100% On-Device.</h3>
+            <p>A focused, high-contrast native Android accessibility app built with Kotlin, Jetpack Compose, CameraX, and on-device ML Kit. No login required, no photos stored or uploaded.</p>
+            <div class="slide-bullets">
+              <div><strong>Verbatim-first trust</strong><span>Never invents missing words or gives medical advice.</span></div>
+              <div><strong>Confidence honesty</strong><span>Warns when OCR confidence falls below 65%.</span></div>
+              <div><strong>Regional UI</strong><span>Entire app works in English, తెలుగు, and हिन्दी.</span></div>
+            </div>
+          </article>
+
+          <article class="slide" data-slide="2">
+            <span class="slide-tag">03 / Technical Architecture</span>
+            <h3>Deterministic parsing prevents AI hallucinations on medicine labels.</h3>
+            <p>Unlike cloud LLM wrappers, LabelSaathi pairs ML Kit v2 OCR &amp; Translate with a pure-Kotlin rule-based <code>LabelSectionParser</code> tested with JUnit &amp; Robolectric.</p>
+            <div class="slide-bullets">
+              <div><strong>Smart priority rules</strong><span>Explicit headers override incidental words (e.g., Composition vs Dosage).</span></div>
+              <div><strong>Image quality guard</strong><span>Detects low light, glare, and blur before OCR runs.</span></div>
+              <div><strong>Local persistence</strong><span>Room DB + DataStore Preferences keep everything private.</span></div>
+            </div>
+          </article>
+
+          <article class="slide" data-slide="3">
+            <span class="slide-tag">04 / Accessibility &amp; Safety</span>
+            <h3>Designed specifically for low-vision and elderly readers.</h3>
+            <p>Warm daylight ivory palette (<code>#FAF7F2</code>) reduces glare, Atkinson Hyperlegible + Plus Jakarta Sans improve legibility, and an optional 1.18× extra-large text mode scales every screen.</p>
+            <div class="slide-bullets">
+              <div><strong>Clarity speech rate</strong><span>Default 0.78× slower playback with optional safety reminder.</span></div>
+              <div><strong>High-contrast warnings</strong><span>Crimson warning blocks stay separated from dosage instructions.</span></div>
+              <div><strong>Zero-permission gallery</strong><span>Works via Android Photo Picker when camera is declined.</span></div>
+            </div>
+          </article>
+
+          <article class="slide" data-slide="4">
+            <span class="slide-tag">05 / Completed vs Roadmap</span>
+            <h3>Working native core today, clear path to broader Indic support.</h3>
+            <div class="two-col">
+              <div class="col-box">
+                <h4>Completed in Repo</h4>
+                <ul>
+                  <li>CameraX live scan, flash, zoom, tap-to-focus &amp; Photo Picker</li>
+                  <li>Image quality checks &amp; grayscale contrast boost</li>
+                  <li>ML Kit OCR v2 (Latin + Devanagari) &amp; Language ID</li>
+                  <li>Offline ML Kit Translate packs (EN / TE / HI)</li>
+                  <li>Android TTS (<code>te-IN</code>, <code>hi-IN</code>, <code>en-IN</code>) with speed control</li>
+                  <li>Room history DB, full EN/TE/HI UI &amp; unit/Robolectric tests</li>
+                </ul>
+              </div>
+              <div class="col-box">
+                <h4>Next (Roadmap)</h4>
+                <ul>
+                  <li>Tesseract OCR fallback for printed Telugu script</li>
+                  <li>Allergens &amp; warnings in more languages with checked translations</li>
+                  <li>ML Kit Document Scanner for curved pill bottles</li>
+                  <li>Additional packs: Kannada, Tamil, Bengali</li>
+                  <li>Airplane-mode latency benchmark on physical iQOO device</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="slide" data-slide="5">
+            <span class="slide-tag">06 / Privacy &amp; Links</span>
+            <h3>No login. No photos stored. No cloud dependency.</h3>
+            <p>LabelSaathi processes packaging exclusively on-device. Internet is requested only when the user explicitly opts in to download a ~30 MB offline language pack.</p>
+            <div class="slide-cta-row">
+              <a href="https://github.com/HarshaAdapa7/LabelSaathi" target="_blank" rel="noopener noreferrer" class="btn-primary">Open GitHub Repository ↗</a>
+              <a href="#mvp" class="btn-secondary">Back to Interactive MVP</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="deck-controls">
+          <button type="button" class="btn-outline-sm" id="prevSlideBtn">← Previous</button>
+          <span id="slideCounter">1 / 6</span>
+          <button type="button" class="btn-outline-sm" id="nextSlideBtn">Next →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>LabelSaathi</strong> · Built by Harsha Adapa for iQOO 16 Sneak Peek TechQuest (Hyderabad). Translates visible text verbatim — always verify dosages with a doctor or pharmacist.</p>
+      <a href="https://github.com/HarshaAdapa7/LabelSaathi" target="_blank" rel="noopener noreferrer">github.com/HarshaAdapa7/LabelSaathi</a>
+    </div>
+  </footer>
+
+  <!-- Custom confirmation dialog -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+      <h3 id="deleteConfirmTitle">Remove all saved scans?</h3>
+      <p id="deleteConfirmBody">This deletes your local scan history from this phone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-mini-secondary" id="modalCancelBtn">Cancel</button>
+        <button type="button" class="btn-mini-danger" id="modalConfirmBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
