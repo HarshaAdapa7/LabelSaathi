@@ -1,0 +1,6 @@
+{
+  "name": "LabelSaathi",
+  "description": "Offline-first regional-language medicine and food label reader with on-device OCR, Telugu & Hindi translation, and speech.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

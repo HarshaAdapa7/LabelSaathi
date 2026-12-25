@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LabelSaathi</string>
+    <string name="app_tagline">Offline Label Reader</string>
+    <string name="cd_app_logo">LabelSaathi logo</string>
+    <string name="cd_camera_preview">Live camera preview for scanning labels</string>
+    <string name="cd_capture_label">Capture and read product label</string>
+    <string name="cd_pick_photo">Choose label photo from gallery</string>
+    <string name="cd_toggle_flash">Toggle camera flashlight</string>
+    <string name="cd_toggle_ocr_script">Switch recognition script</string>
+    <string name="cd_speak_translation">Read translated label aloud</string>
+    <string name="cd_stop_speaking">Stop reading aloud</string>
+    <string name="cd_navigate_back">Go back</string>
+    <string name="cd_bookmark_scan">Save or pin this scan</string>
+    <string name="cd_delete_scan">Delete scan from history</string>
+    <string name="cd_share_translation">Share translated text</string>
+    <string name="cd_offline_status">Offline readiness status</string>
+    <string name="cd_search_history">Search saved scans</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_download_model">Download offline language pack</string>
+    <string name="cd_delete_model">Remove offline language pack</string>
+    <string name="cd_open_tts_settings">Install voice data in system settings</string>
+</resources>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scanner viewfinder brackets (within 66dp safe zone: ~24..84) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M27,40 L27,31 Q27,27 31,27 L40,27"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4EFE6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M68,27 L77,27 Q81,27 81,31 L81,40"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4EFE6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M27,68 L27,77 Q27,81 31,81 L40,81"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4EFE6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M68,81 L77,81 Q81,81 81,77 L81,68"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4EFE6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Bold rounded product label card -->
+    <path
+        android:fillColor="#FAF8F4"
+        android:pathData="M37,35 L63,35 L71,43 L71,70 Q71,74 67,74 L41,74 Q37,74 37,70 Z" />
+
+    <!-- Folded corner accent on label -->
+    <path
+        android:fillColor="#D6EEF2"
+        android:pathData="M63,35 L63,43 L71,43 Z" />
+
+    <!-- Label text bars -->
+    <path
+        android:fillColor="#0F4C5C"
+        android:pathData="M43,43 h14 a2,2 0 0 1 0,4 h-14 a2,2 0 0 1 0,-4 z" />
+    <path
+        android:fillColor="#5B8591"
+        android:pathData="M43,60 h22 a2,2 0 0 1 0,4 h-22 a2,2 0 0 1 0,-4 z" />
+    <path
+        android:fillColor="#5B8591"
+        android:pathData="M43,66 h15 a2,2 0 0 1 0,4 h-15 a2,2 0 0 1 0,-4 z" />
+
+    <!-- Warm saffron active scan beam -->
+    <path
+        android:fillColor="#E86E1E"
+        android:pathData="M32,52.5 h44 a2.5,2.5 0 0 1 0,5 h-44 a2.5,2.5 0 0 1 0,-5 z" />
+
+    <!-- Speech sound wave badge on bottom right -->
+    <path
+        android:fillColor="#E86E1E"
+        android:pathData="M69,69 m-9,0 a9,9 0 1,1 18,0 a9,9 0 1,1 -18,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64.5,66.8 L67.2,66.8 L70.2,64.2 L70.2,73.8 L67.2,71.2 L64.5,71.2 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M72.3,66.6 Q74.3,69 72.3,71.4"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+
+</vector>

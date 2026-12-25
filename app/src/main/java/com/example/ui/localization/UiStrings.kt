@@ -1,0 +1,443 @@
+package com.example.ui.localization
+
+import com.example.domain.model.LabelCategory
+import com.example.domain.model.LabelSectionType
+import com.example.domain.model.SupportedLanguage
+import com.example.domain.model.UiLanguage
+
+/**
+ * Built-in regional UI copy for English, Telugu (తెలుగు), and Hindi (हिन्दी)
+ * so the entire interface can operate in the user's preferred language offline.
+ */
+data class AppStrings(
+    val appName: String,
+    val tabScan: String,
+    val tabHistory: String,
+    val tabModels: String,
+    val offlineReady: String,
+    val offlineMode: String,
+    val onlineMode: String,
+    val packNeeded: String,
+    val alignLabelHint: String,
+    val captureLabel: String,
+    val pickPhoto: String,
+    val processingImage: String,
+    val readingText: String,
+    val identifyingLanguage: String,
+    val translatingLabel: String,
+    val lowLightHint: String,
+    val glareHint: String,
+    val blurryHint: String,
+    val permissionTitle: String,
+    val permissionBody: String,
+    val grantPermission: String,
+    val openSettings: String,
+    val choosePhotoInstead: String,
+    val listenButton: String,
+    val stopButton: String,
+    val originalTextLabel: String,
+    val translatedTextLabel: String,
+    val scanAgain: String,
+    val confidenceLabel: String,
+    val lowConfidenceWarning: String,
+    val medicalDisclaimerTitle: String,
+    val medicalDisclaimerBody: String,
+    val spokenDisclaimerTe: String,
+    val spokenDisclaimerHi: String,
+    val missingModelTitle: String,
+    val missingModelBody: String,
+    val downloadNow: String,
+    val downloading: String,
+    val ttsMissingWarning: String,
+    val installVoiceData: String,
+    val historyTitle: String,
+    val historySubtitle: String,
+    val searchPlaceholder: String,
+    val filterAll: String,
+    val filterSaved: String,
+    val emptyHistoryTitle: String,
+    val emptyHistoryBody: String,
+    val startScanning: String,
+    val clearAll: String,
+    val deleteConfirmTitle: String,
+    val deleteConfirmBody: String,
+    val cancel: String,
+    val delete: String,
+    val modelsTitle: String,
+    val modelsSubtitle: String,
+    val offlinePacksHeader: String,
+    val voiceStatusHeader: String,
+    val preferencesHeader: String,
+    val uiLanguageTitle: String,
+    val speechSpeedTitle: String,
+    val slowLabel: String,
+    val normalLabel: String,
+    val clearLabel: String,
+    val autoSpeakTitle: String,
+    val autoSpeakSubtitle: String,
+    val wifiOnlyTitle: String,
+    val wifiOnlySubtitle: String,
+    val largeTextTitle: String,
+    val largeTextSubtitle: String,
+    val contrastBoostTitle: String,
+    val contrastBoostSubtitle: String,
+    val speakDisclaimerTitle: String,
+    val speakDisclaimerSubtitle: String,
+    val privacyTitle: String,
+    val privacyBody: String,
+    val scriptNoteTitle: String,
+    val scriptNoteBody: String,
+    val readyBadge: String,
+    val notDownloadedBadge: String,
+    val downloadBtn: String,
+    val removeBtn: String,
+    val shareBtn: String,
+    val savedLabel: String,
+    val saveLabel: String,
+    val teluguOcrNotice: String,
+    val noTextFoundTitle: String,
+    val noTextFoundBody: String,
+    val contrastBoostShort: String,
+    val refresh: String,
+) {
+    fun sectionTitle(type: LabelSectionType): String = when (type) {
+        LabelSectionType.TITLE -> when (appName) {
+            "LabelSaathi" -> titleSectionLabel
+            else -> titleSectionLabel
+        }
+        LabelSectionType.WARNINGS -> warningsSectionLabel
+        LabelSectionType.DOSAGE -> dosageSectionLabel
+        LabelSectionType.EXPIRY_STORAGE -> expirySectionLabel
+        LabelSectionType.INGREDIENTS -> ingredientsSectionLabel
+        LabelSectionType.NUTRITION -> nutritionSectionLabel
+        LabelSectionType.OTHER -> otherSectionLabel
+    }
+
+    var titleSectionLabel: String = "Product Name"
+    var warningsSectionLabel: String = "Warnings & Caution"
+    var dosageSectionLabel: String = "Dosage & Usage"
+    var expirySectionLabel: String = "Expiry & Storage"
+    var ingredientsSectionLabel: String = "Ingredients"
+    var nutritionSectionLabel: String = "Nutrition Facts"
+    var otherSectionLabel: String = "Additional Text"
+
+    var medicineLabel: String = "Medicine"
+    var foodLabel: String = "Food"
+    var generalLabel: String = "General"
+
+    fun categoryLabel(category: LabelCategory): String = when (category) {
+        LabelCategory.MEDICINE -> medicineLabel
+        LabelCategory.FOOD -> foodLabel
+        LabelCategory.GENERAL -> generalLabel
+    }
+
+    fun listenInLanguage(language: SupportedLanguage): String =
+        "$listenButton (${language.nativeName})"
+}
+
+object UiStrings {
+
+    val english = AppStrings(
+        appName = "LabelSaathi",
+        tabScan = "Scan",
+        tabHistory = "History",
+        tabModels = "Models",
+        offlineReady = "Offline Ready",
+        offlineMode = "Offline",
+        onlineMode = "Online",
+        packNeeded = "Pack Needed",
+        alignLabelHint = "Hold the label flat inside the frame and tap Scan",
+        captureLabel = "Scan Label",
+        pickPhoto = "Gallery",
+        processingImage = "Checking photo clarity…",
+        readingText = "Reading label text…",
+        identifyingLanguage = "Detecting language…",
+        translatingLabel = "Translating on device…",
+        lowLightHint = "Low light detected. Turn on flash for clearer reading.",
+        glareHint = "Bright glare detected. Tilt the package slightly.",
+        blurryHint = "Image looks slightly soft. Hold steady and retry if needed.",
+        permissionTitle = "Camera access needed",
+        permissionBody = "LabelSaathi uses your camera only on this phone to read medicine and food labels. No photos ever leave your device.",
+        grantPermission = "Allow Camera",
+        openSettings = "Open Settings",
+        choosePhotoInstead = "Pick Photo from Gallery",
+        listenButton = "Listen",
+        stopButton = "Stop Audio",
+        originalTextLabel = "Original text on label",
+        translatedTextLabel = "Translated text",
+        scanAgain = "Scan Another",
+        confidenceLabel = "Reading confidence",
+        lowConfidenceWarning = "Some words looked unclear. Please check the original label or scan again in brighter light.",
+        medicalDisclaimerTitle = "Safety Reminder",
+        medicalDisclaimerBody = "LabelSaathi translates visible text only and does not give medical advice. Always verify dosages, allergies, and instructions with a doctor or pharmacist.",
+        spokenDisclaimerTe = "దయచేసి మందుల మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్ తో నిర్ధారించుకోండి.",
+        spokenDisclaimerHi = "कृपया दवा की खुराक और निर्देशों की पुष्टि अपने डॉक्टर या फार्मासिस्ट से करें।",
+        missingModelTitle = "Offline language pack required",
+        missingModelBody = "Download the required on-device language pack once (~30 MB). After that, translation works without internet.",
+        downloadNow = "Download Pack",
+        downloading = "Downloading…",
+        ttsMissingWarning = "Voice data for this language is not installed on this phone yet.",
+        installVoiceData = "Install Voice",
+        historyTitle = "Saved Scans",
+        historySubtitle = "Stored privately on this phone only",
+        searchPlaceholder = "Search medicine, food, or text…",
+        filterAll = "All",
+        filterSaved = "Saved",
+        emptyHistoryTitle = "No scanned labels yet",
+        emptyHistoryBody = "Point your camera at a medicine strip or food packet to read, translate, and listen offline.",
+        startScanning = "Scan First Label",
+        clearAll = "Clear All",
+        deleteConfirmTitle = "Remove all saved scans?",
+        deleteConfirmBody = "This deletes your local scan history from this phone.",
+        cancel = "Cancel",
+        delete = "Delete",
+        modelsTitle = "Language Packs",
+        modelsSubtitle = "Manage offline translation, speech voices, and readability",
+        offlinePacksHeader = "Offline Translation Models",
+        voiceStatusHeader = "Device Speech Voices (TTS)",
+        preferencesHeader = "Reading & Accessibility",
+        uiLanguageTitle = "App Display Language",
+        speechSpeedTitle = "Speaking Speed",
+        slowLabel = "Slow",
+        normalLabel = "Normal",
+        clearLabel = "Clear",
+        autoSpeakTitle = "Speak automatically after scan",
+        autoSpeakSubtitle = "Reads the translated label aloud when ready",
+        wifiOnlyTitle = "Download packs on Wi-Fi only",
+        wifiOnlySubtitle = "Saves mobile data when downloading ~30 MB models",
+        largeTextTitle = "Extra-large text",
+        largeTextSubtitle = "Increases readability across all screens",
+        contrastBoostTitle = "Boost label contrast before reading",
+        contrastBoostSubtitle = "Helpful for shiny strips or faint nutrition tables",
+        speakDisclaimerTitle = "Speak safety reminder",
+        speakDisclaimerSubtitle = "Adds a brief reminder to verify medicine dosages",
+        privacyTitle = "100% On-Device & Private",
+        privacyBody = "Scanning, OCR, translation, speech, and scan history all stay on your phone. Internet is used only when you choose to download a language pack.",
+        scriptNoteTitle = "Script Support Note",
+        scriptNoteBody = "English (Latin) and Hindi (Devanagari) labels are recognized offline via ML Kit. Telugu-script OCR is planned as a future Tesseract add-on; English-to-Telugu and Hindi-to-Telugu translation are fully supported offline once packs are downloaded.",
+        readyBadge = "Ready Offline",
+        notDownloadedBadge = "Not Downloaded",
+        downloadBtn = "Download",
+        removeBtn = "Remove",
+        shareBtn = "Share",
+        savedLabel = "Saved",
+        saveLabel = "Save",
+        teluguOcrNotice = "Telugu printed script detected. ML Kit v2 currently focuses on Latin & Devanagari OCR; results may be partial.",
+        noTextFoundTitle = "Could not read text",
+        noTextFoundBody = "Try moving closer, turning on the flash, avoiding shiny glare, and holding steady.",
+        contrastBoostShort = "Contrast",
+        refresh = "Refresh",
+    )
+
+    val telugu = AppStrings(
+        appName = "LabelSaathi",
+        tabScan = "స్కాన్",
+        tabHistory = "చరిత్ర",
+        tabModels = "భాషా ప్యాక్‌లు",
+        offlineReady = "ఆఫ్‌లైన్ సిద్ధం",
+        offlineMode = "ఆఫ్‌లైన్",
+        onlineMode = "ఆన్‌లైన్",
+        packNeeded = "ప్యాక్ అవసరం",
+        alignLabelHint = "లేబుల్‌ను ఫ్రేమ్‌లో సరిగ్గా ఉంచి స్కాన్ నొక్కండి",
+        captureLabel = "లేబుల్ స్కాన్ చేయండి",
+        pickPhoto = "గ్యాలరీ",
+        processingImage = "ఫోటో స్పష్టతను తనిఖీ చేస్తోంది…",
+        readingText = "లేబుల్ అక్షరాలను చదువుతోంది…",
+        identifyingLanguage = "భాషను గుర్తిస్తోంది…",
+        translatingLabel = "ఫోన్‌లో అనువాదం చేస్తోంది…",
+        lowLightHint = "వెలుతురు తక్కువగా ఉంది. ఫ్లాష్ ఆన్ చేయండి.",
+        glareHint = "వెలుగు ప్రతిబింబం ఉంది. ప్యాక్‌ను కొంచెం వంచండి.",
+        blurryHint = "ఫోటో కొద్దిగా మసకగా ఉంది. స్థిరంగా పట్టుకుని మళ్లీ ప్రయత్నించండి.",
+        permissionTitle = "కెమెరా అనుమతి అవసరం",
+        permissionBody = "మందులు మరియు ఆహార లేబుళ్లను చదవడానికి మాత్రమే కెమెరా ఉపయోగించబడుతుంది. ఏ ఫోటో బయటకు వెళ్లదు.",
+        grantPermission = "కెమెరా అనుమతించు",
+        openSettings = "సెట్టింగ్‌లు తెరవండి",
+        choosePhotoInstead = "గ్యాలరీ నుండి ఫోటో ఎంచుకోండి",
+        listenButton = "వినండి",
+        stopButton = "ఆపండి",
+        originalTextLabel = "లేబుల్‌పై అసలు అక్షరాలు",
+        translatedTextLabel = "అనువాదం",
+        scanAgain = "మరొకటి స్కాన్ చేయండి",
+        confidenceLabel = "చదివిన ఖచ్చితత్వం",
+        lowConfidenceWarning = "కొన్ని పదాలు స్పష్టంగా లేవు. దయచేసి అసలు లేబుల్‌ను చూసుకోండి లేదా మంచి వెలుతురులో మళ్లీ స్కాన్ చేయండి.",
+        medicalDisclaimerTitle = "భద్రతా సూచన",
+        medicalDisclaimerBody = "LabelSaathi కేవలం లేబుల్‌పై ఉన్న అక్షరాలను అనువదిస్తుంది. మందుల మోతాదు మరియు అలర్జీల గురించి తప్పకుండా డాక్టర్ లేదా ఫార్మసిస్ట్‌ను సంప్రదించండి.",
+        spokenDisclaimerTe = "దయచేసి మందుల మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్ తో నిర్ధారించుకోండి.",
+        spokenDisclaimerHi = "कृपया दवा की खुराक और निर्देशों की पुष्टि अपने डॉक्टर या फार्मासिस्ट से करें।",
+        missingModelTitle = "ఆఫ్‌లైన్ భాషా ప్యాక్ అవసరం",
+        missingModelBody = "అనువాదం కోసం ఒకసారి భాషా ప్యాక్ (~30 MB) డౌన్‌లోడ్ చేయండి. తర్వాత ఇంటర్నెట్ లేకుండానే పని చేస్తుంది.",
+        downloadNow = "ఇప్పుడే డౌన్‌లోడ్",
+        downloading = "డౌన్‌లోడ్ అవుతోంది…",
+        ttsMissingWarning = "ఈ భాషకు వాయిస్ డేటా ఫోన్‌లో లేదు.",
+        installVoiceData = "వాయిస్ ఇన్‌స్టాల్",
+        historyTitle = "సేవ్ చేసిన స్కాన్‌లు",
+        historySubtitle = "ఈ ఫోన్‌లో మాత్రమే సురక్షితంగా నిల్వ చేయబడింది",
+        searchPlaceholder = "మందు లేదా ఆహార పేరు వెతకండి…",
+        filterAll = "అన్నీ",
+        filterSaved = "సేవ్ చేసినవి",
+        emptyHistoryTitle = "ఇంకా స్కాన్‌లు లేవు",
+        emptyHistoryBody = "మందుల ప్యాక్ లేదా ఆహార లేబుల్‌ను స్కాన్ చేసి తెలుగు లేదా హిందీలో వినండి.",
+        startScanning = "మొదటి లేబుల్ స్కాన్",
+        clearAll = "అన్నీ తొలగించు",
+        deleteConfirmTitle = "అన్ని స్కాన్‌లను తొలగించాలా?",
+        deleteConfirmBody = "ఈ ఫోన్‌లోని స్కాన్ చరిత్ర మొత్తం తొలగించబడుతుంది.",
+        cancel = "రద్దు",
+        delete = "తొలగించు",
+        modelsTitle = "భాషా ప్యాక్‌లు",
+        modelsSubtitle = "ఆఫ్‌లైన్ అనువాదం, వాయిస్ మరియు స్పష్టత సెట్టింగ్‌లు",
+        offlinePacksHeader = "ఆఫ్‌లైన్ అనువాద మోడల్స్",
+        voiceStatusHeader = "వాయిస్ (TTS) స్థితి",
+        preferencesHeader = "చదవడం & సౌలభ్యం",
+        uiLanguageTitle = "యాప్ భాష",
+        speechSpeedTitle = "మాట్లాడే వేగం",
+        slowLabel = "నెమ్మదిగా",
+        normalLabel = "సాధారణం",
+        clearLabel = "స్పష్టంగా",
+        autoSpeakTitle = "స్కాన్ తర్వాత వెంటనే చదవండి",
+        autoSpeakSubtitle = "అనువాదం సిద్ధమైన వెంటనే వినిపిస్తుంది",
+        wifiOnlyTitle = "Wi-Fi లో మాత్రమే డౌన్‌లోడ్",
+        wifiOnlySubtitle = "మొబైల్ డేటా ఆదా చేయడానికి సహాయపడుతుంది",
+        largeTextTitle = "పెద్ద అక్షరాలు",
+        largeTextSubtitle = "అన్ని స్క్రీన్‌లపై అక్షరాలు పెద్దగా కనిపిస్తాయి",
+        contrastBoostTitle = "లేబుల్ స్పష్టతను పెంచు",
+        contrastBoostSubtitle = "మెరిసే ప్యాకెట్లపై చదవడానికి సహాయపడుతుంది",
+        speakDisclaimerTitle = "భద్రతా సూచనను వినిపించు",
+        speakDisclaimerSubtitle = "మందుల మోతాదును నిర్ధారించుకోమని గుర్తు చేస్తుంది",
+        privacyTitle = "100% ఫోన్‌లోనే & సురక్షితం",
+        privacyBody = "స్కానింగ్, OCR, అనువాదం, వాయిస్ మరియు చరిత్ర మొత్తం మీ ఫోన్‌లోనే జరుగుతాయి. డేటా బయటకు వెళ్లదు.",
+        scriptNoteTitle = "లిపి మద్దతు సమాచారం",
+        scriptNoteBody = "ఇంగ్లీష్ మరియు హిందీ లేబుళ్లను ఆఫ్‌లైన్‌లో చదవగలదు. ఇంగ్లీష్ నుండి తెలుగు మరియు హిందీ నుండి తెలుగు అనువాదం ఆఫ్‌లైన్‌లో అందుబాటులో ఉంది.",
+        readyBadge = "ఆఫ్‌లైన్ సిద్ధం",
+        notDownloadedBadge = "డౌన్‌లోడ్ కాలేదు",
+        downloadBtn = "డౌన్‌లోడ్",
+        removeBtn = "తొలగించు",
+        shareBtn = "షేర్",
+        savedLabel = "సేవ్ అయింది",
+        saveLabel = "సేవ్",
+        teluguOcrNotice = "తెలుగు అక్షరాలు కనిపించాయి. ప్రస్తుతం ML Kit v2 ఇంగ్లీష్ & హిందీ అక్షరాలకే ప్రాధాన్యత ఇస్తుంది.",
+        noTextFoundTitle = "అక్షరాలు చదవలేకపోయాము",
+        noTextFoundBody = "దగ్గరకు తీసుకెళ్లండి, ఫ్లాష్ ఆన్ చేయండి మరియు వెలుగు ప్రతిబింబం లేకుండా స్థిరంగా పట్టుకోండి.",
+        contrastBoostShort = "స్పష్టత",
+        refresh = "రిఫ్రెష్",
+    ).apply {
+        titleSectionLabel = "వస్తువు పేరు"
+        warningsSectionLabel = "హెచ్చరికలు & జాగ్రత్తలు"
+        dosageSectionLabel = "మోతాదు & వాడే విధానం"
+        expirySectionLabel = "గడువు & నిల్వ"
+        ingredientsSectionLabel = "పదార్థాలు"
+        nutritionSectionLabel = "పోషక విలువలు"
+        otherSectionLabel = "ఇతర సమాచారం"
+        medicineLabel = "మందులు"
+        foodLabel = "ఆహారం"
+        generalLabel = "సాధారణం"
+    }
+
+    val hindi = AppStrings(
+        appName = "LabelSaathi",
+        tabScan = "स्कैन",
+        tabHistory = "इतिहास",
+        tabModels = "भाषा पैक",
+        offlineReady = "ऑफ़लाइन तैयार",
+        offlineMode = "ऑफ़लाइन",
+        onlineMode = "ऑनलाइन",
+        packNeeded = "पैक आवश्यक",
+        alignLabelHint = "लेबल को फ्रेम के अंदर सीधा रखें और स्कैन दबाएं",
+        captureLabel = "लेबल स्कैन करें",
+        pickPhoto = "गैलरी",
+        processingImage = "फोटो की स्पष्टता जांच रहे हैं…",
+        readingText = "लेबल का टेक्स्ट पढ़ रहे हैं…",
+        identifyingLanguage = "भाषा पहचान रहे हैं…",
+        translatingLabel = "फ़ोन पर अनुवाद हो रहा है…",
+        lowLightHint = "रोशनी कम है। साफ पढ़ने के लिए फ्लैश चालू करें।",
+        glareHint = "तेज चमक है। पैकेट को हल्का सा घुमाएं।",
+        blurryHint = "फोटो हल्की धुंधली है। हाथ स्थिर रखकर दोबारा प्रयास करें।",
+        permissionTitle = "कैमरा अनुमति आवश्यक",
+        permissionBody = "LabelSaathi केवल दवा और भोजन के लेबल पढ़ने के लिए कैमरे का उपयोग करता है। कोई फोटो कहीं नहीं भेजा जाता।",
+        grantPermission = "कैमरा अनुमति दें",
+        openSettings = "सेटिंग्स खोलें",
+        choosePhotoInstead = "गैलरी से फोटो चुनें",
+        listenButton = "सुनें",
+        stopButton = "रोकें",
+        originalTextLabel = "लेबल पर मूल टेक्स्ट",
+        translatedTextLabel = "अनुवाद",
+        scanAgain = "नया स्कैन",
+        confidenceLabel = "पढ़ने की स्पष्टता",
+        lowConfidenceWarning = "कुछ शब्द साफ नहीं दिखे। कृपया मूल लेबल जांचें या बेहतर रोशनी में दोबारा स्कैन करें।",
+        medicalDisclaimerTitle = "सुरक्षा सूचना",
+        medicalDisclaimerBody = "LabelSaathi केवल लेबल पर लिखा टेक्स्ट अनुवाद करता है। खुराक और एलर्जी के लिए हमेशा डॉक्टर या फार्मासिस्ट से सलाह लें।",
+        spokenDisclaimerTe = "దయచేసి మందుల మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్ తో నిర్ధారించుకోండి.",
+        spokenDisclaimerHi = "कृपया दवा की खुराक और निर्देशों की पुष्टि अपने डॉक्टर या फार्मासिस्ट से करें।",
+        missingModelTitle = "ऑफ़लाइन भाषा पैक आवश्यक",
+        missingModelBody = "अनुवाद के लिए एक बार भाषा पैक (~30 MB) डाउनलोड करें। इसके बाद बिना इंटरनेट काम करेगा।",
+        downloadNow = "अभी डाउनलोड करें",
+        downloading = "डाउनलोड हो रहा है…",
+        ttsMissingWarning = "इस भाषा की आवाज़ अभी फ़ोन में इंस्टॉल नहीं है।",
+        installVoiceData = "आवाज़ इंस्टॉल करें",
+        historyTitle = "सेव किए गए स्कैन",
+        historySubtitle = "केवल आपके फ़ोन में निजी रूप से सुरक्षित",
+        searchPlaceholder = "दवा, भोजन या टेक्स्ट खोजें…",
+        filterAll = "सभी",
+        filterSaved = "सेव किए",
+        emptyHistoryTitle = "अभी कोई स्कैन नहीं",
+        emptyHistoryBody = "किसी दवा या खाने के पैकेट को स्कैन करके अपनी भाषा में पढ़ें और सुनें।",
+        startScanning = "पहला लेबल स्कैन करें",
+        clearAll = "सभी हटाएं",
+        deleteConfirmTitle = "सभी सेव स्कैन हटाएं?",
+        deleteConfirmBody = "यह इस फ़ोन से आपका स्थानीय स्कैन इतिहास हटा देगा।",
+        cancel = "रद्द करें",
+        delete = "हटाएं",
+        modelsTitle = "भाषा पैक",
+        modelsSubtitle = "ऑफ़लाइन अनुवाद, आवाज़ और पढ़ने की सुविधा",
+        offlinePacksHeader = "ऑफ़लाइन अनुवाद मॉडल",
+        voiceStatusHeader = "फ़ोन की आवाज़ें (TTS)",
+        preferencesHeader = "पढ़ने और सुविधा सेटिंग्स",
+        uiLanguageTitle = "ऐप की भाषा",
+        speechSpeedTitle = "बोलने की गति",
+        slowLabel = "धीमा",
+        normalLabel = "सामान्य",
+        clearLabel = "साफ़",
+        autoSpeakTitle = "स्कैन के बाद अपने आप पढ़ें",
+        autoSpeakSubtitle = "अनुवाद तैयार होते ही बोलकर सुनाएगा",
+        wifiOnlyTitle = "केवल Wi-Fi पर डाउनलोड करें",
+        wifiOnlySubtitle = "मोबाइल डेटा बचाने में मदद करता है",
+        largeTextTitle = "बड़े अक्षर",
+        largeTextSubtitle = "सभी स्क्रीन पर अक्षर बड़े दिखते हैं",
+        contrastBoostTitle = "लेबल कंट्रास्ट बढ़ाएं",
+        contrastBoostSubtitle = "चमकदार पैकेट या हल्के टेक्स्ट के लिए उपयोगी",
+        speakDisclaimerTitle = "सुरक्षा सूचना बोलकर सुनाएं",
+        speakDisclaimerSubtitle = "दवा की खुराक जांचने की याद दिलाता है",
+        privacyTitle = "100% फ़ोन पर और निजी",
+        privacyBody = "स्कैनिंग, OCR, अनुवाद, आवाज़ और इतिहास सब आपके फ़ोन में ही रहते हैं।",
+        scriptNoteTitle = "लिपि समर्थन नोट",
+        scriptNoteBody = "अंग्रेजी और हिंदी लेबल ऑफ़लाइन पढ़े जाते हैं। पैक डाउनलोड होने के बाद ऑफ़लाइन अनुवाद काम करता है।",
+        readyBadge = "ऑफ़लाइन तैयार",
+        notDownloadedBadge = "डाउनलोड नहीं",
+        downloadBtn = "डाउनलोड",
+        removeBtn = "हटाएं",
+        shareBtn = "शेयर",
+        savedLabel = "सेव",
+        saveLabel = "सेव करें",
+        teluguOcrNotice = "तेलुगु लिपि दिखी। ML Kit v2 मुख्य रूप से अंग्रेजी और हिंदी लिपि पढ़ता है।",
+        noTextFoundTitle = "टेक्स्ट नहीं पढ़ा जा सका",
+        noTextFoundBody = "थोड़ा करीब जाएं, फ्लैश चालू करें और चमक से बचाकर स्थिर रखें।",
+        contrastBoostShort = "कंट्रास्ट",
+        refresh = "रीफ्रेश",
+    ).apply {
+        titleSectionLabel = "उत्पाद का नाम"
+        warningsSectionLabel = "चेतावनी और सावधानी"
+        dosageSectionLabel = "खुराक और उपयोग"
+        expirySectionLabel = "समाप्ति और भंडारण"
+        ingredientsSectionLabel = "सामग्री"
+        nutritionSectionLabel = "पोषण जानकारी"
+        otherSectionLabel = "अन्य जानकारी"
+        medicineLabel = "दवा"
+        foodLabel = "भोजन"
+        generalLabel = "सामान्य"
+    }
+
+    fun forLanguage(language: UiLanguage): AppStrings = when (language) {
+        UiLanguage.ENGLISH -> english
+        UiLanguage.TELUGU -> telugu
+        UiLanguage.HINDI -> hindi
+    }
+}

@@ -1,0 +1,231 @@
+# iQOO TechQuest 2027 Sneak Peek – LabelSaathi App Blueprint
+
+## 1. Event Context and Constraints  
+The iQOO 16 Sneak Peek TechQuest is a one-day event (3 Jan 2027) where 25 teams per city are selected to build a prototype Android app in a 2.5‑hour hackathon sprint. After a morning showcase of the iQOO 16/16s devices, teams receive a **live briefing** at 2:00 PM that specifies the challenge. In absence of that final challenge, our preparation must assume a generic phone‑first Android app with ML features, fully functional on-device (offline or intermittent internet) on an iQOO smartphone. We must plan for an **offline-capable** app (camera, ML models, TTS running locally) so the demo works without connectivity. The final event rules (from Reskilll TechQuest site) emphasise: 2–3 members per team, a working Android APK, public GitHub repo, and a live demo. Judging will likely consider *innovation, real-world impact, completeness*, and *demo quality*. The hackathon’s official brief (when given) overrules any pre-built plan, so our design will remain adaptable to any specific instructions.
+
+## 2. Problem Definition – LabelSaathi Use Case  
+**LabelSaathi** is envisioned as an Android app to help users who struggle with English understand medicine or food packaging. The user points the camera at a product label; the app OCR‑extracts visible text (e.g. ingredients, dosages), *translates* it into Telugu or Hindi, and *speaks* it aloud. For example, a user scans an English medicine label and hears a Telugu explanation of the key instructions. The app must run entirely on-device (after initial setup) so it works offline. It should focus on **reading** (not interpreting/prescribing) the actual text on the package. Main value: accessibility and safety for non-English speakers. This aligns with prior research showing OCR‐based expiry‑date reading uses Tesseract or ML Kit to capture printed text, and that language translation on phones uses Google’s offline models. Unlike Google Translate alone, LabelSaathi’s user interface and workflow will be tailored to the target audience (e.g. large buttons, simple flow, Telugu/Hindi-centric UI).
+
+## 3. On-Device OCR: Options and Limitations  
+For text extraction, we aim for **on-device OCR** to respect offline constraints and privacy. Google’s ML Kit Text Recognition (v2) is optimized for mobile and supports Latin and Devanagari scripts, so it will reliably OCR English and Hindi (Devanagari). However, ML Kit v2 does **not** support Telugu script (TELUGU is not Latin or Devanagari). Therefore, for completeness we have two approaches:
+
+- **ML Kit Text Recognition v2**: Use this as the primary OCR engine for English (Latin) and Hindi (Devanagari) text. It returns blocks, lines, words with confidence scores. It runs in real-time on the camera feed and needs no network.
+- **Tesseract OCR**: As a fallback for Telugu script or any unsupported case. Tesseract (open-source, Apache-2.0) supports Telugu out-of-the-box. Its traineddata files (∼20MB) can be bundled or downloaded separately. Tesseract is CPU-heavy and slower, so we would trigger it only if ML Kit fails to recognize Telugu. (Given hackathon time limits, full Tesseract integration might be deferred to the roadmap stage, noting it as a future enhancement.)
+
+**OCR Quality:** Extracting text from real packaging is hard. Research on food labels found *dense layouts, varied fonts, glare, reflections and curved surfaces* severely degrade OCR accuracy. For example, glare or a curved pill bottle can distort characters. We will mitigate this by guiding the user to steady the camera and using image preprocessing (see Sec 6). We should only trust and speak text above a confidence threshold. If OCR is poor (low confidence or partial results), the app should politely prompt the user to reposition or rescan.
+
+## 4. On-Device Translation: ML Kit Support  
+For translation, we target English-to-Telugu and English-to-Hindi conversions (or vice versa if a Hindi label is scanned). Google’s ML Kit on-device Translation API provides offline models for **50+ languages** and uses the same model as Google Translate’s offline mode. Importantly, the supported languages list includes both **Hindi (`hi`) and Telugu (`te`)**. ML Kit automatically manages language-pack downloads to minimize storage. Key points:
+
+- **Language support:** ML Kit translation covers English, Hindi, Telugu (and many others). We will configure translators for `en->te` and `en->hi`.
+- **Download models:** On first use, the relevant language packs must be downloaded (we can prompt user or do it in-app). Once downloaded, translation occurs entirely offline. We should handle download failures (e.g. no network) by notifying the user.
+- **Quality:** These neural models are good for casual use but may have errors, especially for domain-specific text. We will convey the raw translation and avoid relying on it for critical decisions. Note: ML Kit uses English as a pivot for non-English pair translations (e.g. Hindi→Telugu goes via English). This might slightly reduce quality, so we should preserve original English text in the UI (to indicate provenance) and maybe highlight any untranslated terms.
+
+We will use ML Kit’s `Translator` APIs from Firebase ML Kit (or Play Services) for simplicity and performance. No custom training is needed; it’s ready to use.
+
+## 5. Text-to-Speech (TTS) in Telugu/Hindi  
+To speak the translation, Android’s `TextToSpeech` engine can be used. By setting `Locale("te", "IN")` or `Locale("hi", "IN")`, the engine will use the best available voice. Google’s TTS supports major Indian languages; we assume Hindi support is built-in and Telugu may require a voice download from system settings. During initial setup, the app should check `isLanguageAvailable()` and if needed, prompt the user to download the Telugu voice data via Android’s TTS settings. Because it’s an offline requirement, we must ensure speech synthesis works without connectivity. If the device’s default TTS is insufficient, the development roadmap can consider integrating an on-device neural TTS (e.g. via TensorFlow Lite or Android’s NNAPI) in later phases. For the MVP, the standard TTS with downloaded voices should suffice.
+
+In all cases, the app will speak the translated text at a comfortable speed (maybe slightly slowed for clarity), and also display the translated text on screen in large, readable Telugu/Hindi script. This dual modality helps users cross-check and aids any hearing-impaired user (accessibility).
+
+## 6. Image Capture and Preprocessing Edge Cases  
+Real product labels pose many camera challenges. Key edge cases and our mitigations:
+
+- **Curved/3D surfaces (e.g. bottles, cans):** Text may warp. We can suggest “place flat” instructions or leverage ML Kit’s Document Scanner (new API) to automatically detect and flatten a rectangular label. The Document Scanner can auto-crop and correct perspective, remove shadows and glare, etc. (Integrating this UI flow would improve results, but could be an optional enhancement if time allows. At minimum, instruct user to aim for flat surfaces and multiple angles.)
+- **Glare and reflections:** Shiny packaging can cause specular highlights. ML Kit’s Document Scanner offers “shadow removal” filters. If not using that, we might apply simple image processing (increase contrast, denoise) before OCR. Otherwise, the UI should warn “Move closer/away to avoid glare” if OCR confidence is low on bright areas.
+- **Low light or blur:** We’ll use Android CameraX or similar with autofocus and possibly a continuous auto-exposure. The app can preview clarity (e.g. show a green/red indicator or require user to tap “capture” when sharp). Low light may degrade results; we should prompt to retry in better light.
+- **Small or dense text:** Nutrition panels often have tiny fonts and tables. ML Kit will try to segment into lines. We should allow users to zoom or capture multiple times. It may be unrealistic to read extremely small fine print at hackathon speed; we prioritize the main label text (product name, primary instructions).
+- **Mixed scripts:** Some labels have multiple languages (English + local language). ML Kit will output all recognized text with language tags. We can detect language of each block (ML Kit provides detected language for each block). If the original text is already Telugu/Hindi, we could skip translating that part. However, our primary function is English→Telugu/Hindi, so we might simply feed *all* recognized text through translation (or skip blocks tagged as Telugu). For a fast MVP, assume labels are English or Hindi.
+- **Rotated text:** ML Kit returns rotation info (confidence, angle); it can handle moderate rotation. If text is upside-down, our UI can rotate the image or we instruct user to orient text upright.
+- **Layout complexity:** Multi-column, tabular nutrition facts. ML Kit provides “blocks” and “lines”. It may group columns oddly. For simplicity, we can read the text in reading order (block by block). If the text is an ingredient list (comma-separated), reading it linearly is fine. For tables, we might just read row by row. Full semantic parsing of tables is beyond MVP.
+
+In all cases, we will *display the extracted English text* on the screen (probably below the camera view or in a separate text view). This transparency lets users see what was read. We then display/speak the translation. If OCR confidence is low (< certain threshold), we display an ellipsis or ask to retry. We will **never** hallucinate or fill in missing words; we only translate what’s recognized. Critically, medical dosages or warnings should **not be interpreted** beyond verbatim translation. We should add UI disclaimers like *“For exact medical advice, consult a professional”*, per instructions.
+
+## 7. Privacy, Safety and Ethical Considerations  
+Because LabelSaathi deals with possibly sensitive text (medicine instructions), we must ensure safety and privacy. Key policies:
+
+- **Privacy:** All processing (image OCR and translation) is done on the device. We do *not* upload label images or text anywhere. (By default, ML Kit on-device runs locally, and our design will avoid network calls except optional model downloads.) We should inform users that nothing leaves the phone, preserving privacy.
+- **Model transparency:** We should display the *verbatim* source text excerpts alongside the translation to show provenance. E.g. overlay bounding box or show original text snippet, so user knows exactly what was captured.
+- **Hallucination avoidance:** The app should **not** guess or infer missing information. If text is partially cut-off or unreadable, do not attempt to fill blanks. If a dosage number is recognized as “2*mg” (garbled), do not assume "25 mg"; instead, indicate uncertainty or ask user to rescan.
+- **Safety disclaimers:** We must clearly state that LabelSaathi is a **text reader/translator only**, not a medical adviser. For critical fields like medicine dosage, allergy info, instructions, our voice prompt should include disclaimers (e.g. “Translated text: ... [pause] Please verify with your doctor.”). We may include a one-time note in the app or on the result screen warning “This app does not replace medical advice” to mitigate liability.
+- **Accuracy display:** If OCR or translation confidence is low, we should signal it (e.g. color-code the text or say “(low confidence)”). This manages user expectations and keeps the app from sounding authoritative on uncertain results.
+- **User consent and language packs:** Downloading language models (Hindi, Telugu) should be opt-in and clearly explained (e.g. “Download Telugu language pack for offline translation (∼X MB)?”). We should follow Android’s ML Kit guidelines for user notices if any. 
+
+Overall, emphasis is on *preserve original text, do not hallucinate, show uncertainty, and advise consultation* if the label is medical. 
+
+## 8. App Architecture and Module Design  
+We will use modern Android architecture (Kotlin + MVVM or MVP). Key modules:
+
+- **UI Layer (Activities/Fragments)**: A camera preview screen and results screen. We might have one main Activity with composable UI (via Jetpack Compose) or XML views. UI will handle permissions (Camera), button interactions, showing processing indicators, and displaying text/translation results and action buttons (Speak, Retry).
+- **Camera and Image Processing**: Use **CameraX** (Android Jetpack) for the camera feed. On capture (or continuously), pass frames to the OCR engine. If using ML Kit’s Document Scanner, we invoke its UI flow instead. Otherwise, we take a Bitmap and optionally apply filters (grayscale, threshold) with a TensorFlow Lite image processing model or simple OpenCV techniques (if time permits).
+- **OCR Engine**: A service/class wrapping ML Kit TextRecognition. It processes a `Bitmap` and returns text blocks, lines, confidence. This runs asynchronously, so use coroutines or ML Kit Task listeners. Possibly allow multiple recognitions (English or fallback Hindi model).
+- **Translator Service**: A module using ML Kit `Translator` API. It manages two `Translator` instances: one for English->Hindi, one for English->Telugu (or dynamic target based on user choice). It should handle `downloadModelIfNeeded()` calls and maintain status of model availability. Outputs translated strings.
+- **TTS Manager**: A class encapsulating `TextToSpeech`. It will initialize TTS engine, set language, and provide a `speak(text: String)` method. It should also handle shutdown properly.
+- **ViewModel/Controller**: Orchestrates flow: receives OCR text, calls translator, updates LiveData for UI, and triggers TTS. Handles errors and state (e.g. “Loading models”, “Translating…”).
+- **Data Persistence**: For MVP we may not need a database. For 4–8 week roadmap, we could store a small history of scans (Room DB) for app scaling. But initial hack: skip login/account; everything is session-based.
+- **Dependency Management**: Use the latest Android SDK (likely targeting API 33+). Include ML Kit and CameraX libraries via Gradle. Use stable ML Kit (Firebase or Play Services) for reliability. Code must compile to an APK, installable on iQOO 16.
+
+- **CI/CD & Repo**: Since the challenge expects a GitHub repo, we will set up repository with a clear README, modular code structure, and GitHub Actions for continuous build (optional but shows professionalism). The repo root will contain Android project, and possibly instructions (`README.md`) on how to build/run. Use semantic version commits or branch for MVP vs future features.
+
+## 9. Offline Model and Resource Management  
+Since everything runs on-device, we must handle ML model sizes and downloads:
+
+- **ML Kit models**: The OCR model (for text recognition) is part of ML Kit and typically auto-downloaded by Play Services on demand (almost immediate, small). The translation models (English, Hindi, Telugu) can be 10–30 MB each. We should prompt the user to download these once (e.g. on first launch or first scan). ML Kit `Translator` has methods to download with conditions (e.g. only on Wi‑Fi).
+- **Model versioning**: Use ML Kit’s built-in updater. We just call e.g. `English→Telugu translator.downloadModelIfNeeded()`. We should check success or failure (e.g. out of space) and show a retry option. Document this in the UI or README (e.g. “If offline translation isn’t working, please ensure language packs are downloaded.”).
+- **Quantization/Performance**: ML Kit models are already optimized (quantized) for mobile. If we ever incorporate custom Tesseract or other ML models, we would prefer their small/fast versions (e.g. Tesseract `tessdata_fast` if accuracy permits). We must consider device resources: iQOO 16 has a powerful chipset (likely Snapdragon 8 Gen 2, 16 GB RAM), so running ML Kit and TTS concurrently should be fine. But keep memory modest (e.g. don't hold large Bitmaps).
+- **Storage limits**: Keep the APK size small (avoid bundling all language models in APK). ML Kit’s dynamic download helps. In worst case, user might delete app if it uses too much space. We can also allow deleting old translation models via code if needed.
+- **App Updates**: If new languages or features are added, use in-app update or prompt to install new version. But likely out-of-scope for hackathon.
+
+## 10. MVP Scope (2.5-Hour Sprint Plan)  
+With only 2½ hours to code, we must prioritise a minimal working workflow. Here’s a phased plan:
+
+1. **Prep (Before event):** Set up Android Studio project, ML Kit and CameraX dependencies. Write a quick manual layout (e.g. a button “Capture” and a TextView). Confirm the app can build and show camera preview.
+2. **Camera Capture:** Implement CameraX preview and capture to Bitmap. Ensure we get an image on button press.
+3. **OCR Integration:** Plug ML Kit Text Recognition: take the captured image and run `TextRecognizer.process()`. Parse result into a string. Display this string in the UI.
+4. **Translation Integration:** Hook ML Kit Translator: take the OCR text, and call `translator.translate()` into Telugu/Hindi. Display translation in UI.
+5. **TTS:** When translation is ready, invoke `TextToSpeech.speak()`. Possibly add a “Listen” button for demo (since we don’t want it to speak every character live). Ensure voice output is loud and clear.
+6. **UI polish:** Large button, large text (especially for Telugu/Hindi). Add options to switch between Telugu/Hindi target language. Show messages (e.g. “Scanning…”, “Translating…”). Possibly a redo/retake option.
+7. **Testing:** Quickly test on the actual iQOO device with sample labels. Verify offline: e.g. disable Wi-Fi after initial model downloads, ensure it still works. Fix obvious bugs (crash, UI lag).
+8. **Demo Content:** Prepare a couple of sample label images (English medicine, food) to demo. If possible, show “Before/After” - original English text captured and Telugu output. 
+
+**Acceptance Criteria for MVP:** (for judges) The app **must** build and install on the iQOO phone, allow camera capture, perform OCR on the image, show the text and its Telugu (or Hindi) translation, and speak it aloud. Any additional features (like Document Scanner or multi-column parsing) are nice-to-have and likely deferred. We will aim for this core loop to be *functional and robust*, even if feature-richness is limited.
+
+## 11. Product Roadmap (4–8 Week Plan)  
+Post-hackathon, if we pursue LabelSaathi as a real product, the following roadmap could apply:
+
+1. **Week 1-2:** Polish MVP features. Optimize UI/UX (use Jetpack Compose for better design, ensure large fonts). Add error handling (e.g. no text found). Integrate ML Kit Document Scanner flow for auto-cropping and filters.
+2. **Week 3:** Add Tesseract or PaddleOCR as fallback for Telugu script. Evaluate performance; possibly use a smaller language pack or hybrid approach (ML Kit for Latin/Devanagari, Tesseract for Telugu). Train/adjust if needed for label-specific fonts.
+3. **Week 4:** Implement data persistence: save scan history (timestamp, original text, translation). Use Room DB. Add a simple history list in UI.
+4. **Week 5:** Improve translation: allow reverse translation (e.g. Telugu→English). Possibly add more languages (e.g. Kannada, Bengali) to reach broader audience.
+5. **Week 6:** Testing and QA: Write unit/UI tests for critical flows (OCR, translation, TTS). Set up Firebase Crashlytics and Analytics for error monitoring. Ensure app passes Google Play’s accessibility and security guidelines.
+6. **Week 7:** Optional cloud features: an optional server-based higher-accuracy OCR/translation (for connected mode). Perhaps allow user to upload a label for remote processing if they consent. But keep as opt-in (privacy concern).
+7. **Week 8:** Prepare for Play Store: finalize app icons, metadata, marketing description. Address any privacy policy requirements. Do beta testing. Plan a small launch or pitch to healthcare NGOs.
+
+Throughout, we would manage versioning (e.g. Git tags), continuous integration (GitHub Actions to build APK), and gather feedback from test users. We would also iteratively refine the “safety rules” (Sec 7) – for example, cooperating with a medical professional to phrase common disclaimers correctly.
+
+## 12. Team Roles (2–3 people)  
+For the hackathon and beyond, an effective team might divide responsibilities as follows:
+
+- **Android Developer:** Implements CameraX integration, UI (Compose/XML), and overall app flow. Ensures APK builds and UI is responsive. Writes activity/fragment code.
+- **ML Specialist:** Integrates ML Kit (OCR and translation), handles model downloads, image preprocessing code, and any fallback OCR (e.g. Tesseract library). Tunes recognition thresholds.
+- **Product/UX & QA:** Designs the user flow and accessibility features (large text, clear labels). Defines acceptance criteria. Writes sample content for demo. Tests on device and writes GitHub README. Ensures alignment with hackathon briefing and official rules.
+
+In a 2-person team, one developer could do OCR/translation backend and the other handles UI/TTS and testing. For a 3-person team, splitting as above ensures one person can also focus on pitch prep and documentation. Communication is key: for example, before coding, the ML specialist and Android dev should agree on data contracts (how to pass text between modules).
+
+## 13. Testing and Quality Assurance  
+To demonstrate reliability, we should define a simple test matrix:
+
+- **Functional tests** (manual or automated): 
+  - Scan a clear English label → correct English text displayed and correct Telugu/Hindi output (e.g. translate common phrases manually to check).
+  - Scan under glare/low-light (expect fail or prompt).
+  - Switch target language (Telugu vs Hindi).
+  - Check app behaviour without internet (should still speak previously downloaded phrases).
+- **Performance targets:**
+  - OCR & translation total latency should be a few seconds on the device. We might measure end-to-end time (capture-to-speak) to ensure it stays under, say, 5 seconds.
+- **Usability:**
+  - UI elements readable at a glance (large fonts), with minimal buttons. Possibly test with a target user or at least ensure intuitive icons (camera, speaker).
+- **Error handling:** 
+  - If camera permission denied, show rationale. If translator model not downloaded, prompt. If text not found, show a “Try again” message instead of crashing.
+- **Accessibility:** 
+  - Check with screen reader (TalkBack) for basic navigability. Ensure TTS announcements (e.g. button labels).
+
+We would ideally write a few Espresso or Robolectric tests to automatically check core functionality, but given the hackathon timeframe, we should at least manually verify each scenario on the iQOO phone before final submission.
+
+## 14. Demonstration and Pitch Plan  
+A crisp 3-5 minute demo should illustrate LabelSaathi’s value. Steps:
+1. **Show the Problem:** Briefly explain (or have a team member act as a user) that English labels are unreadable to some people. 
+2. **Live Demo:** Use a sample label (e.g. a medicine box with English text). Launch the app, point camera at it. Ideally display on screen (if projector) or describe what’s happening. On capture, show “Translating…” and then say the Telugu output. If possible, have two scenarios: one Telugu translation, one Hindi, to show both.
+3. **Edge-case demo:** (Optional if time) A quick mention of “Even if lighting is bad or text is small, the app tries its best but will prompt for clarity.” E.g. simulate glare. Or skip if focus is on success scenario.
+4. **Wrap with Safety:** Emphasise that the spoken output is verbatim translation, and advise verifying critical info with a doctor or pharmacist.
+5. **Technical note:** Quickly mention we used on-device ML for privacy and offline use (one line).
+6. **Value pitch:** Conclude how this helps millions (e.g. older adults in AP/Telangana) understand medicine/food info, enhancing safety and independence.
+
+Be prepared to answer Qs like “What if the label is partly hidden?”, “What are limitations?”, “How is this different from Google Lens/Translate?” (we should say Lens can scan but isn’t Telugu-first or offline-optimised, and it may not focus on safety disclaimers). The judges will appreciate knowing we understand real constraints and aren’t making unsubstantiated claims.
+
+## 15. Differentiation and Positioning  
+LabelSaathi is not the first translator app, but its **focus and format** give it a niche:
+
+- **Telugu/Hindi-first UX:** Unlike Google Lens or Translate (which are general-purpose), LabelSaathi’s UI and tutorial will be customized for non-English-reading Indians (e.g. use Telugu/Hindi as default UI language). This localization is a plus for the regional audience.
+- **Offline emphasis:** Many translation or OCR apps require internet. We highlight LabelSaathi’s ability to function without connectivity (after initial downloads). This is crucial for rural users or quick store visits.
+- **Medical/food context:** We can differentiate by tailoring translations to nutrition/medicine domain (e.g. small built-in glossary or corrective hints for common terms like “mg”, “calories”). That might be more long-term, but we can mention it as future work.
+- **Assured privacy and safety:** The app explicitly states that no data is uploaded and includes disclaimers, which not all generic apps do. This attention to user trust could be highlighted.
+  
+We should *not* claim novelty in ML or AI, but emphasize user-centric design. For example: “It’s not *just* a demo of ML – it solves a real linguistic barrier in everyday health/food situations.” We must clearly credit underlying tech (ML Kit, Android) and say we combined them thoughtfully.
+
+## 16. Official Hackathon Rules and Compliance  
+From the public TechQuest page, key rules:
+- Build **Android** app on iQOO devices (Android platform).
+- Two and a half hours to code after the briefing.
+- Submit a **GitHub repo** with source code (public is implied).
+- Demos must be on actual devices (not slides only).
+- Organisers provide iQOO 16 phones; compatibility means we should develop for an Android 14 (likely) phone.
+- Use of AI/ML is encouraged (the theme is phone-first innovation) but no internet dependency for core features.
+- There is no mention of needing Firebase or Google accounts; likely fine to use as needed (ML Kit uses Google Play).
+- Since it’s an Android hackathon, using Kotlin or Java is expected (Kotlin preferred in 2027).
+
+We should clarify in our plan: *if* the briefing suggests a different or narrower focus, we pivot. All architecture is designed to be modular so features can be re-ordered or dropped based on briefing.
+
+## 17. Assumptions and Open Questions
+
+- **Assumed device environment:** iQOO 16 runs Android 14 (expected mid-Dec 2026 release). We assume Google Play and ML Kit support is available, plus Google Text-to-Speech engine. (If iQOO uses a China-based build without Google services, we may need an alternative for ML Kit – but Reskilll events in India imply Google services present.)
+- **Language packs:** Assume user will download translation models on first use. If offline from day one, we may need a fallback (e.g. initially show message to connect briefly).
+- **Regulatory:** Not aware of any hackathon-specific disqualifications for using ML Kit or offline models. We assume open-source and free APIs (Apache, etc.) are allowed. (We avoid using any copyrighted material.)
+- **Performance metrics:** We assume mid-range device can handle ML Kit in <5s. If slower, we may trim features in demo.
+
+**Open Questions:** 
+- Exact challenge specifics (got to adapt on-the-fly). 
+- Available time to integrate advanced features (e.g. DocScanner) in the sprint. Possibly none.
+- Testing on real labels in hackathon: may only get 2–3 tries, so pick obvious examples.
+- Post-hack scale (if it goes to Play Store) might require translations of UI strings, but hackathon likely doesn’t require multi-language UI beyond major ones.
+
+We have researched industry standards and cited sources to ensure factual grounding. Any gap is noted as an assumption (marked above). The design prioritises a working core pipeline: Camera → OCR → Translation → TTS, with safety overlays and offline robustness.
+
+---
+
+## Master Prompt for AI Coding Assistant
+
+```
+You are an AI software engineer collaborating on the LabelSaathi Android project. LabelSaathi is an **on-device** mobile app that reads English text on medicine/food labels and translates it into Telugu or Hindi with voice output. The app must work offline after initial setup and run on an iQOO 16 (Android) device.
+
+1. **Repository Inspection:** First examine the existing project repository (README, code) to understand current structure and stub classes. Identify any TODOs or placeholders. This is a working Android project (Kotlin/Java) with placeholders for camera capture, OCR, translation, and TTS.
+
+2. **Follow Hackathon Brief:** This app will be built during a live hackathon. Ultimately you must implement features according to the official TechQuest briefing (which may come later). For now, focus on the product concept: an Android app with camera scanning, text OCR, translation (English⇄Telugu/Hindi), and text-to-speech, all on-device.
+
+3. **Implementation Focus:** Prioritise writing **executable code** over design mockups. Create an Android Activity or Fragment to handle the camera preview and capture. Use CameraX (recommended) to grab an image when the user taps a button.
+
+4. **OCR Integration:** Implement OCR using Google’s ML Kit Text Recognition. Add code to initialize the TextRecognizer, process the captured image bitmap, and extract text. Display the recognized English text in a TextView. Handle the case where no text is found (show a message or prompt to retry).
+
+5. **Translation Integration:** Using ML Kit’s Translation API, set up a `Translator` for English→Telugu and English→Hindi. Download models if needed. After OCR text is obtained, call the translator and display the translated text (in Telugu or Hindi) on screen. Provide a way (button or toggle) for the user to choose the target language. Ensure the translation runs after model download (show a progress indicator if downloading).
+
+6. **Text-to-Speech (TTS):** Initialize Android’s `TextToSpeech` engine. After translation, use `speak()` to vocalize the translated text. Ensure you set the correct Locale (`"te_IN"` or `"hi_IN"`) for the chosen language. Handle cases where the voice data is missing (prompt user to install voice pack in settings).
+
+7. **User Interface:** Design a simple, accessible UI. Large camera preview, big text fields (display original and translated text), and large buttons (“Scan”, “Speak Telugu/Hindi”). All UI strings should be in Telugu/Hindi for labels once translation is displayed, and ensure text is legible. Include basic instructions on-screen (e.g. “Align the label and tap Scan”).
+
+8. **Error Handling:** Add checks and messages:
+   - If camera permission is not granted, request it.
+   - If OCR fails (throws exception) or finds no text, display “Could not read. Please try again.”.
+   - If translation model not available or fails, instruct to download models.
+   - Ensure no unhandled exceptions crash the app.
+
+9. **Iterative Development:** Implement features incrementally. For each new feature or fix:
+   - Write clear, commented code.
+   - Run and test on a real (or emulated) device.
+   - Commit changes to Git, noting what was done.
+
+10. **Documentation:** Update the README or code comments to explain architecture (Camera→OCR→Translation→TTS flow). List any remaining work (e.g. “TODO: Fallback OCR for Telugu text”, “TODO: model pack download UI”) as issues in the repo with checkboxes.
+
+11. **Completed vs Deferred:** For each major requirement, ensure the code either implements it fully, or clearly marks it as future work. Examples:
+   - Completed: “Camera capture and OCR pipeline implemented.” 
+   - Deferred: “Optional multi-language support (e.g. Kannada) – not implemented.”
+
+12. **No Fabrication:** Do not write code for features you cannot test or are beyond scope (e.g. do not implement an entire LLM summarizer). Focus on realistic capabilities as per Android ML Kit and TTS.
+
+13. **Testing:** Manually test the app. When a key feature is working (e.g. translation), document it in Git with an example output (e.g. in a screenshot or log). 
+
+14. **Reporting:** In your final output (possibly in code comments or commit messages), clarify which tasks were accomplished and which were cut (and why).
+
+Remember, the goal is a **working Android APK** that demonstrates scanning a label, translating it, and speaking it. The official hackathon instructions will refine the challenge, so stay prepared to adapt. Prioritize a clean, functional prototype over extra bells and whistles. 
+
+Proceed with coding by first ensuring the app builds and the camera preview works, then integrate OCR, then translation, then speech, testing at each step. Good luck!
+```
+
