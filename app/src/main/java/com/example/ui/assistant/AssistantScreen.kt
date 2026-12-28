@@ -450,9 +450,9 @@ fun AssistantScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = when (language) {
-                                AppLanguage.TELUGU -> "HealthAssist AI ఆలోచిస్తోంది..."
-                                AppLanguage.HINDI -> "HealthAssist AI सोच रहा है..."
-                                AppLanguage.ENGLISH -> "HealthAssist AI is processing..."
+                                AppLanguage.TELUGU -> "AarogyaSathi AI ఆలోచిస్తోంది..."
+                                AppLanguage.HINDI -> "AarogyaSathi AI सोच रहा है..."
+                                AppLanguage.ENGLISH -> "AarogyaSathi AI is processing..."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

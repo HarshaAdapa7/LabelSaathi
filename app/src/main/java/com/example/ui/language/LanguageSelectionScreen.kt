@@ -66,7 +66,7 @@ fun LanguageSelectionScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.LocalHospital,
-                    contentDescription = "HealthAssist Logo",
+                    contentDescription = "AarogyaSathi Logo",
                     tint = Color.White,
                     modifier = Modifier.size(40.dp)
                 )
@@ -75,7 +75,7 @@ fun LanguageSelectionScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "HealthAssist",
+                text = "AarogyaSathi",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground

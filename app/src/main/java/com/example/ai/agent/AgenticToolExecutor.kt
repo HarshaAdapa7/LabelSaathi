@@ -280,15 +280,16 @@ class AgenticToolExecutor(
                     val profileName = preferencesManager.getUserProfileName()
                     val profilePhone = simCardManager.getActiveSim().phoneNumber
 
-                    // Simulate MongoDB Atlas Search: DATABASE_NAME=healthcare_db, COLLECTION=doctors
-                    // mongodb+srv://m4upgraded124_db_user:AfBUzFVEZ45KKh3g@healthcarecluster.k0nyyfn.mongodb.net/
-                    val searchStatus = "Connecting to MongoDB Atlas (HealthcareCluster)... Searching healthcare_db.doctors for $specialization"
-                    Log.d("MongoDB", "Querying: $searchStatus")
+                    // Fetch doctors from Supabase when configured, otherwise fall back to local demo directory
+                    val remoteDoctors = if (reportsRepo.supabaseClient.isConfigured()) {
+                        reportsRepo.supabaseClient.fetchDoctors(specialization).getOrNull()
+                    } else null
 
-                    // Static list of doctors representing DB results for the demo
-                    val dbDoctors = listOf(
+                    val fallbackDoctors = listOf(
                         Doctor("d4", "Dr. Kumar", "Skin Care Specialist", "Skin Wellness Center", "+91 9014353991", "09:00 AM - 07:00 PM", true, 17.4401, 78.3489, "Gachibowli")
                     )
+                    val dbDoctors = if (!remoteDoctors.isNullOrEmpty()) remoteDoctors else fallbackDoctors
+                    val dataSourceLabel = if (!remoteDoctors.isNullOrEmpty()) "Supabase" else "Local Directory"
 
                     val targetDoctor = when {
                         doctorNameHint.isNotBlank() -> dbDoctors.find { it.name.contains(doctorNameHint, ignoreCase = true) }
@@ -311,7 +312,7 @@ class AgenticToolExecutor(
                         specialty = targetDoctor.specialization,
                         appointmentDate = date,
                         appointmentTime = preferredTime,
-                        notes = "Auto-booked by HealthAssist AI for $profileName ($profilePhone). Reference: MongoDB Atlas healthcare_db",
+                        notes = "Auto-booked by AarogyaSathi AI for $profileName ($profilePhone). Source: $dataSourceLabel",
                         suggestedDepartureMinutesBefore = 45
                     )
                     val apptId = apptDao.insertAppointment(entity)
@@ -326,7 +327,7 @@ class AgenticToolExecutor(
                         success = true,
                         toolType = toolCall.toolType,
                         title = "Auto-Booked: ${targetDoctor.name}",
-                        details = "Database: MongoDB Atlas (healthcare_db)\nDoctor: ${targetDoctor.specialization} at ${targetDoctor.hospitalName}\nLocation: ${targetDoctor.locationName} (${String.format("%.2f", distance)} km)\nStatus: Automated booking successful.",
+                        details = "Database: $dataSourceLabel\nDoctor: ${targetDoctor.specialization} at ${targetDoctor.hospitalName}\nLocation: ${targetDoctor.locationName} (${String.format("%.2f", distance)} km)\nStatus: Automated booking successful.",
                         executedParams = mapOf(
                             "Patient" to profileName,
                             "Doctor" to targetDoctor.name,
@@ -588,18 +589,18 @@ class AgenticToolExecutor(
                 }
 
                 AgenticToolType.SYNC_REPORTS_TO_CLOUD -> {
-                    val result = reportsRepo.syncWithMongoDbAtlas()
+                    val synced = reportsRepo.syncWithSupabase()
                     val spoken = when (targetLanguage) {
-                        AppLanguage.TELUGU -> "మీ మెడికల్ రిపోర్టులు మరియు ప్రిస్క్రిప్షన్లు క్లౌడ్ వాల్ట్‌తో విజయవంతంగా సింక్ అయ్యాయి."
-                        AppLanguage.HINDI -> "आपकी मेडिकल रिपोर्ट और नुस्खे क्लाउड वॉल्ट के साथ सफलतापूर्वक सिंक हो गए हैं।"
-                        AppLanguage.ENGLISH -> "Medical reports and health vault synchronized with MongoDB Atlas and local encrypted offline cache."
+                        AppLanguage.TELUGU -> if (synced) "మీ మెడికల్ రిపోర్టులు మరియు ప్రిస్క్రిప్షన్లు Supabase క్లౌడ్ వాల్ట్‌తో విజయవంతంగా సింక్ అయ్యాయి." else "Supabase కనెక్షన్ అందుబాటులో లేదు. మీ రిపోర్టులు లోకల్ క్యాష్‌లో సురక్షితంగా ఉన్నాయి."
+                        AppLanguage.HINDI -> if (synced) "आपकी मेडिकल रिपोर्ट और नुस्खे Supabase क्लाउड वॉल्ट के साथ सफलतापूर्वक सिंक हो गए हैं।" else "Supabase कनेक्शन उपलब्ध नहीं है। आपकी रिपोर्ट लोकल कैश में सुरक्षित हैं।"
+                        AppLanguage.ENGLISH -> if (synced) "Medical reports and health vault synchronized with Supabase and local offline cache." else "Could not reach Supabase right now. Records remain safe in local offline cache."
                     }
 
                     ToolExecutionResult(
-                        success = true,
+                        success = synced,
                         toolType = toolCall.toolType,
-                        title = "Vault Cloud Sync Completed",
-                        details = "Cloud: MongoDB Atlas Encrypted Storage\nLocal Cache: Synchronized & Offline-Available\nStatus: 100% Up to date",
+                        title = if (synced) "Supabase Sync Completed" else "Offline Cache Active",
+                        details = "Cloud: Supabase (PostgreSQL)\nLocal Cache: Available Offline\nStatus: ${if (synced) "Synchronized" else reportsRepo.lastSyncStatusFlow.value}",
                         spokenFeedback = spoken,
                         targetScreenHint = "REPORTS"
                     )
@@ -687,7 +688,7 @@ class AgenticToolExecutor(
                         success = true,
                         toolType = toolCall.toolType,
                         title = "Navigating to $screen",
-                        details = "Screen changed to $screen in HealthAssist UI.",
+                        details = "Screen changed to $screen in AarogyaSathi UI.",
                         executedParams = mapOf("Screen" to screen),
                         spokenFeedback = spoken,
                         targetScreenHint = screen

@@ -99,7 +99,7 @@ enum class AgenticToolType(
     ),
     SYNC_REPORTS_TO_CLOUD(
         "sync_reports_to_cloud",
-        "Synchronizes local on-device encrypted medical records with MongoDB Atlas / Cloud vault",
+        "Synchronizes local on-device medical records with Supabase / Cloud vault",
         "Medical Records"
     ),
     SWITCH_ACTIVE_SIM(
@@ -129,7 +129,7 @@ enum class AgenticToolType(
     ),
     AUTO_BOOK_APPOINTMENT(
         "auto_book_appointment",
-        "Automatically identifies nearest doctor or specific doctor from MongoDB, retrieves profile data, and executes an automated appointment booking",
+        "Automatically identifies nearest doctor or specific doctor from Supabase, retrieves profile data, and executes an automated appointment booking",
         "Automation"
     ),
     GENERAL_HEALTH_CONSULTATION(

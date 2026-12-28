@@ -175,7 +175,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocalHospital,
-                                contentDescription = "HealthAssist",
+                                contentDescription = "AarogyaSathi",
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -489,7 +489,7 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "MongoDB Atlas & Local Mobile Offline Vault",
+                                    text = "Supabase & Local Mobile Offline Vault",
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

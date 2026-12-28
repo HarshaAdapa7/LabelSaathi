@@ -17,12 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.entity.MedicationEntity
 import com.example.data.model.AppLanguage
+import com.example.reminder.AdherenceCalculator
+import com.example.reminder.AlarmReliabilityHelper
 import com.example.reminder.ReminderScheduler
 import com.example.ui.AppViewModel
 import com.example.ui.theme.*
@@ -34,8 +37,16 @@ fun MedicationScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val language by viewModel.language.collectAsState()
     val medications by viewModel.medications.collectAsState()
+    val allReminders by viewModel.allReminders.collectAsState()
+    val userProfileName by viewModel.userProfileName.collectAsState()
+
+    val adherence = remember(allReminders) {
+        AdherenceCalculator.calculate(allReminders)
+    }
+    val reliability = remember { AlarmReliabilityHelper.checkStatus(context) }
 
     var showAddDialog by remember { mutableStateOf(false) }
     var medicationToDelete by remember { mutableStateOf<MedicationEntity?>(null) }
@@ -155,14 +166,170 @@ fun MedicationScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = when (language) {
-                                AppLanguage.TELUGU -> "ముఖ్యమైన గమనిక: HealthAssist మందులను లేదా మోతాదును నిర్ణయించదు. మీ వైద్యుడు సూచించిన మోతాదును మాత్రమే నమోదు చేయండి."
-                                AppLanguage.HINDI -> "महत्वपूर्ण सूचना: HealthAssist दवा या खुराक निर्धारित नहीं करता है। केवल अपने डॉक्टर द्वारा दी गई खुराक दर्ज करें।"
-                                AppLanguage.ENGLISH -> "Important: HealthAssist does not prescribe medicine or determine dosage. Enter only the dosage prescribed by your doctor."
+                                AppLanguage.TELUGU -> "ముఖ్యమైన గమనిక: AarogyaSathi మందులను లేదా మోతాదును నిర్ణయించదు. మీ వైద్యుడు సూచించిన మోతాదును మాత్రమే నమోదు చేయండి."
+                                AppLanguage.HINDI -> "महत्वपूर्ण सूचना: AarogyaSathi दवा या खुराक निर्धारित नहीं करता है। केवल अपने डॉक्टर द्वारा दी गई खुराक दर्ज करें।"
+                                AppLanguage.ENGLISH -> "Important: AarogyaSathi does not prescribe medicine or determine dosage. Enter only the dosage prescribed by your doctor."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 18.sp
                         )
+                    }
+                }
+            }
+
+            // Alarm Reliability Guard (protects against OEM Android battery killers)
+            if (!reliability.isFullyReliable) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("alarm_reliability_card"),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = HealthEmergencyContainer.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, HealthEmergency.copy(alpha = 0.5f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.BatteryAlert,
+                                    contentDescription = null,
+                                    tint = HealthEmergency,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = when (language) {
+                                        AppLanguage.TELUGU -> "అలారం భద్రతా తనిఖీ"
+                                        AppLanguage.HINDI -> "अलार्म विश्वसनीयता चेतावनी"
+                                        AppLanguage.ENGLISH -> "Protect Medication Alarms"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Text(
+                                text = when (language) {
+                                    AppLanguage.TELUGU -> "ఫోన్ బ్యాటరీ సేవర్ మీ మందుల అలారాలను ఆపకుండా ఉండేందుకు ఖచ్చితమైన అలారం & బ్యాటరీ మినహాయింపు అనుమతించండి."
+                                    AppLanguage.HINDI -> "फोन बैटरी सेवर आपके दवाई अलार्म बंद न करे, इसके लिए सटीक अलार्म और बैटरी छूट चालू करें।"
+                                    AppLanguage.ENGLISH -> "Allow exact alarms and disable battery optimization so Android OEM battery savers never silence your medication alerts."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 17.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (!reliability.canScheduleExactAlarms) {
+                                    OutlinedButton(
+                                        onClick = { AlarmReliabilityHelper.openExactAlarmSettings(context) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Allow Exact Alarms", fontSize = 12.sp)
+                                    }
+                                }
+                                if (!reliability.isIgnoringBatteryOptimizations) {
+                                    Button(
+                                        onClick = { AlarmReliabilityHelper.openBatteryOptimizationSettings(context) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = HealthTeal),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Battery Settings", color = Color.White, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Medication Adherence Summary & Caregiver Escalation Loop
+            if (adherence.actionableTotal > 0 || adherence.pendingCount > 0) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("medication_adherence_card"),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, HealthTeal.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = when (language) {
+                                            AppLanguage.TELUGU -> "మందుల అనుసరణ స్కోర్"
+                                            AppLanguage.HINDI -> "दवाई पालन स्कोर"
+                                            AppLanguage.ENGLISH -> "Adherence Summary"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "${adherence.completedCount} taken • ${adherence.missedCount} missed • ${adherence.pendingCount} upcoming",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Surface(
+                                    color = if (adherence.missedCount > 0) HealthEmergencyContainer else HealthTealContainer,
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = "${adherence.compliancePercent}%",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (adherence.missedCount > 0) HealthEmergency else HealthTeal,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Streak: ${adherence.currentStreakDays} day(s)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = HealthTeal
+                                )
+                                TextButton(
+                                    onClick = {
+                                        val msg = AdherenceCalculator.buildCaregiverCheckInMessage(userProfileName, adherence)
+                                        viewModel.sendCaregiverCheckInSms(context, msg)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Sms,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = HealthTeal
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Notify Caregiver",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = HealthTeal
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

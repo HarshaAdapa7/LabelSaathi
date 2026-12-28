@@ -89,7 +89,8 @@ class AgenticAIEngine(
 
                 val jsonBody = requestAdapter.toJson(payload)
                 val request = Request.Builder()
-                    .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=$apiKey")
+                    .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent")
+                    .addHeader("x-goog-api-key", apiKey)
                     .post(jsonBody.toRequestBody("application/json".toMediaType()))
                     .build()
 
@@ -164,7 +165,7 @@ class AgenticAIEngine(
 
     private fun buildSystemPrompt(targetLanguage: AppLanguage): String {
         return """
-            You are the HealthAssist Agentic AI System. You have full autonomous capability to control all features of the application using tools.
+            You are the AarogyaSathi Agentic AI System. You have full autonomous capability to control all features of the application using tools.
             
             AVAILABLE TOOLS:
             1. schedule_doctor_appointment: { "doctorName": string, "hospitalClinicName": string, "specialty": string, "appointmentDate": "YYYY-MM-DD", "appointmentTime": "HH:mm", "notes": string }

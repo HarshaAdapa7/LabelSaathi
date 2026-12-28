@@ -59,9 +59,11 @@ fun ProfileScreen(
     val consolidatedReport by viewModel.consolidatedReport.collectAsState()
     val emergencyContactName by viewModel.emergencyContactName.collectAsState()
     val emergencyContactPhone by viewModel.emergencyContactPhone.collectAsState()
+    val supabaseUserEmail by viewModel.supabaseUserEmail.collectAsState()
 
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var showSimSelectorDialog by remember { mutableStateOf(false) }
+    var showSupabaseAuthDialog by remember { mutableStateOf(false) }
 
     val phonePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -223,6 +225,181 @@ fun ProfileScreen(
                         )
                     }
                 }
+            }
+
+            // 1b. Supabase Cloud Sync Account Card
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("supabase_auth_card"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (supabaseUserEmail != null) HealthTealContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (supabaseUserEmail != null) Icons.Default.CloudDone else Icons.Outlined.CloudOff,
+                                contentDescription = null,
+                                tint = if (supabaseUserEmail != null) HealthTeal else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = if (supabaseUserEmail != null) "Supabase Sync Connected" else "Cloud Sync Account",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = supabaseUserEmail ?: "Sign in to back up reports & medications",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                lineHeight = 15.sp,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (supabaseUserEmail != null) {
+                        TextButton(onClick = { viewModel.signOutSupabase() }) {
+                            Text("Sign Out", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        }
+                    } else {
+                        Button(
+                            onClick = { showSupabaseAuthDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = HealthTeal),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Sign In", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            if (showSupabaseAuthDialog) {
+                var emailInput by remember { mutableStateOf("") }
+                var passwordInput by remember { mutableStateOf("") }
+                var isSignUpMode by remember { mutableStateOf(false) }
+                var isLoadingAuth by remember { mutableStateOf(false) }
+                var authFeedback by remember { mutableStateOf<String?>(null) }
+                var authIsError by remember { mutableStateOf(false) }
+
+                AlertDialog(
+                    onDismissRequest = { if (!isLoadingAuth) showSupabaseAuthDialog = false },
+                    title = {
+                        Text(
+                            text = if (isSignUpMode) "Create Supabase Account" else "Sign In to Supabase",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        )
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = emailInput,
+                                onValueChange = { emailInput = it },
+                                label = { Text("Email") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = passwordInput,
+                                onValueChange = { passwordInput = it },
+                                label = { Text("Password") },
+                                singleLine = true,
+                                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            authFeedback?.let { msg ->
+                                Text(
+                                    text = msg,
+                                    color = if (authIsError) MaterialTheme.colorScheme.error else HealthTeal,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    isSignUpMode = !isSignUpMode
+                                    authFeedback = null
+                                },
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text(
+                                    text = if (isSignUpMode) "Already have an account? Sign In" else "New user? Create an account",
+                                    fontSize = 12.sp,
+                                    color = HealthTeal
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            enabled = !isLoadingAuth,
+                            onClick = {
+                                isLoadingAuth = true
+                                authFeedback = null
+                                if (isSignUpMode) {
+                                    viewModel.signUpWithSupabase(emailInput, passwordInput) { ok, msg ->
+                                        isLoadingAuth = false
+                                        authIsError = !ok
+                                        authFeedback = msg
+                                        if (ok && viewModel.isSupabaseSignedIn()) {
+                                            showSupabaseAuthDialog = false
+                                        }
+                                    }
+                                } else {
+                                    viewModel.signInWithSupabase(emailInput, passwordInput) { ok, msg ->
+                                        isLoadingAuth = false
+                                        authIsError = !ok
+                                        authFeedback = msg
+                                        if (ok) {
+                                            showSupabaseAuthDialog = false
+                                        }
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = HealthTeal)
+                        ) {
+                            if (isLoadingAuth) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                            } else {
+                                Text(if (isSignUpMode) "Sign Up" else "Sign In", color = Color.White)
+                            }
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            enabled = !isLoadingAuth,
+                            onClick = { showSupabaseAuthDialog = false }
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
+                )
             }
 
             // 2. Active Mobile Number Section (Replaced side buttons and removed auto-loaded box)
@@ -561,7 +738,7 @@ fun ProfileScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "MongoDB Atlas & Local Mobile Offline Vault",
+                                text = "Supabase & Local Mobile Offline Vault",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

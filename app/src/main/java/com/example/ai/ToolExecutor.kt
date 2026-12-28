@@ -284,16 +284,44 @@ class ToolExecutor(
 
     suspend fun exportHealthcareData(): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
-        sb.append("=== HealthAssist Exported Healthcare Data ===\n")
+        sb.append("=== AarogyaSathi Exported Healthcare Data ===\n")
         sb.append("Export Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}\n\n")
 
-        sb.append("--- MEDICATIONS ---\n")
-        val meds = medDao.getAllMedications()
-        // Note: collecting current value or querying
-        // Since getAllMedications returns Flow, we can format current active items
-        sb.append("Stored locally in HealthAssist encrypted database.\n\n")
-        sb.append("--- PRIVACY GUARANTEE ---\n")
-        sb.append("All reminder data is stored strictly on-device using Android Room SQLite with zero external cloud transmission.\n")
+        val meds = medDao.getAllMedicationsOnce()
+        sb.append("--- MEDICATIONS (${meds.size}) ---\n")
+        if (meds.isEmpty()) {
+            sb.append("No medications recorded.\n")
+        } else {
+            meds.forEach { med ->
+                sb.append("• ${med.medicineName} (${med.dosage}) - ${med.frequency} at ${med.timeString} [${if (med.isActive) "Active" else "Inactive"}]\n")
+            }
+        }
+        sb.append("\n")
+
+        val appts = apptDao.getAllAppointmentsOnce()
+        sb.append("--- APPOINTMENTS (${appts.size}) ---\n")
+        if (appts.isEmpty()) {
+            sb.append("No appointments recorded.\n")
+        } else {
+            appts.forEach { appt ->
+                sb.append("• ${appt.doctorName} @ ${appt.hospitalClinicName} on ${appt.appointmentDate} ${appt.appointmentTime} [${appt.status}]\n")
+            }
+        }
+        sb.append("\n")
+
+        val checkups = checkupDao.getAllCheckupsOnce()
+        sb.append("--- CHECKUPS (${checkups.size}) ---\n")
+        if (checkups.isEmpty()) {
+            sb.append("No checkups recorded.\n")
+        } else {
+            checkups.forEach { c ->
+                sb.append("• ${c.checkupType} on ${c.checkupDate} ${c.checkupTime} [${if (c.isCompleted) "Completed" else "Upcoming"}]\n")
+            }
+        }
+        sb.append("\n")
+
+        sb.append("--- PRIVACY NOTICE ---\n")
+        sb.append("Stored locally in Room SQLite and optionally synced to your configured Supabase project.\n")
         sb.toString()
     }
 

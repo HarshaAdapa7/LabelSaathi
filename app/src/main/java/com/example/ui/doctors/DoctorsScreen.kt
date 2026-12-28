@@ -116,22 +116,27 @@ fun DoctorsScreen(viewModel: AppViewModel) {
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
                     )
                     if (loginError) {
-                        Text("Invalid credentials. Please try again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = "Invalid credentials or Supabase not configured.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        val success = viewModel.loginDoctor(usernameInput, passwordInput)
-                        if (success) {
-                            showLoginDialog = false
-                            loginError = false
-                            usernameInput = ""
-                            passwordInput = ""
-                            viewModel.navigateToSubScreen(SubScreen.DOCTOR_PORTAL)
-                        } else {
-                            loginError = true
+                        viewModel.loginDoctorWithSupabase(usernameInput, passwordInput) { success, _ ->
+                            if (success) {
+                                showLoginDialog = false
+                                loginError = false
+                                usernameInput = ""
+                                passwordInput = ""
+                                viewModel.navigateToSubScreen(SubScreen.DOCTOR_PORTAL)
+                            } else {
+                                loginError = true
+                            }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = HealthTeal)

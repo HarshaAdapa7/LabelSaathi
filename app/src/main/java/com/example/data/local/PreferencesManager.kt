@@ -173,12 +173,20 @@ class PreferencesManager(context: Context) {
         }
     }
 
-    fun getMongoDbEndpointUrl(): String {
-        return prefs.getString(KEY_MONGODB_ENDPOINT, "https://api.mongodb.atlas/medical-reports/sync") ?: "https://api.mongodb.atlas/medical-reports/sync"
+    fun getSupabaseUrl(): String {
+        return prefs.getString(KEY_SUPABASE_URL, "") ?: ""
     }
 
-    fun setMongoDbEndpointUrl(url: String) {
-        prefs.edit().putString(KEY_MONGODB_ENDPOINT, url).apply()
+    fun setSupabaseUrl(url: String) {
+        prefs.edit().putString(KEY_SUPABASE_URL, url.trim().trimEnd('/')).apply()
+    }
+
+    fun getSupabaseAnonKey(): String {
+        return prefs.getString(KEY_SUPABASE_ANON_KEY, "") ?: ""
+    }
+
+    fun setSupabaseAnonKey(key: String) {
+        prefs.edit().putString(KEY_SUPABASE_ANON_KEY, key.trim()).apply()
     }
 
     companion object {
@@ -198,6 +206,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_USER_PRIMARY_PHONE = "key_user_primary_phone"
         private const val KEY_SIM_1_PHONE = "key_sim_1_phone"
         private const val KEY_SIM_2_PHONE = "key_sim_2_phone"
-        private const val KEY_MONGODB_ENDPOINT = "key_mongodb_endpoint"
+        private const val KEY_SUPABASE_URL = "key_supabase_url"
+        private const val KEY_SUPABASE_ANON_KEY = "key_supabase_anon_key"
     }
 }

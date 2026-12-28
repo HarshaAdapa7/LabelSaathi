@@ -143,8 +143,8 @@ class SpeechManager(
 
         try {
             val locale = when (language) {
-                AppLanguage.TELUGU -> Locale("te", "IN")
-                AppLanguage.HINDI -> Locale("hi", "IN")
+                AppLanguage.TELUGU -> Locale.Builder().setLanguage("te").setRegion("IN").build()
+                AppLanguage.HINDI -> Locale.Builder().setLanguage("hi").setRegion("IN").build()
                 AppLanguage.ENGLISH -> Locale.US
             }
 

@@ -192,7 +192,7 @@ data class PatientProfileSummary(
 data class ConsolidatedPatientHealthRecord(
     val patientProfile: PatientProfileSummary,
     val lastSyncTimestamp: String,
-    val syncSource: String, // "MongoDB Atlas (Online)" or "Local Mobile Storage Cache (Offline)"
+    val syncSource: String, // "Supabase (Online)" or "Local Mobile Storage Cache (Offline)"
     val primaryDiagnosedConditions: List<String>,
     val activeMedicationsAndAlarms: List<ReportMedicationItem>,
     val consultedDoctorVisits: List<ReportDoctorAppointmentItem>,

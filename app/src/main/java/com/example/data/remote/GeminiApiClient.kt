@@ -104,7 +104,7 @@ class GeminiApiClient {
         }
 
         val systemPrompt = """
-            You are HealthAssist AI, a helpful non-diagnostic healthcare navigation and hospital assistant.
+            You are AarogyaSathi AI, a helpful non-diagnostic healthcare navigation and hospital assistant.
             
             IMPORTANT SAFETY RULES:
             1. You are strictly a non-diagnostic assistant. NEVER give medical diagnoses (e.g. do NOT say 'You have a heart attack' or 'You have dengue').
@@ -140,7 +140,8 @@ class GeminiApiClient {
 
             val jsonBody = requestAdapter.toJson(reqPayload)
             val request = Request.Builder()
-                .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=$apiKey")
+                .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent")
+                .addHeader("x-goog-api-key", apiKey)
                 .post(jsonBody.toRequestBody("application/json".toMediaType()))
                 .build()
 
@@ -174,30 +175,34 @@ class GeminiApiClient {
         val emergency = hospitals.firstOrNull { it.hasEmergencyCare } ?: nearest
         val topRated = hospitals.maxByOrNull { it.rating } ?: nearest
 
+        // Language-independent first-aid protocols checked before per-language hospital responses
+        when {
+            lower.contains("snake") || lower.contains("పాము") || lower.contains("सांप") || lower.contains("bite") || lower.contains("bit") -> {
+                return when (language) {
+                    AppLanguage.TELUGU -> "🐍 **పాము కాటు ప్రథమ చికిత్స మార్గదర్శి**:\n\n1. బాధితుడిని ప్రశాంతంగా ఉంచండి మరియు కంగారు పడకుండా చూడండి.\n2. కాటు వేసిన కాలు లేదా చేతిని కదలకుండా స్థిరంగా ఉంచండి.\n3. కాటుపై కట్టు కట్టడం, గాటు పెట్టడం లేదా విషం పీకడం వంటివి చేయవద్దు.\n4. వీలైనంత త్వరగా యాంటీ-స్నేక్ వెనం (ASV) అందుబాటులో ఉన్న సమీప ఆసుపత్రికి తరలించండి.\n\n🚨 అత్యవసర సహాయం కోసం వెంటనే 108 కు కాల్ చేయండి!"
+                    AppLanguage.HINDI -> "🐍 **सांप के काटने पर प्राथमिक उपचार**:\n\n1. पीड़ित को शांत रखें और घबराने न दें।\n2. काटे गए अंग को बिल्कुल न हिलाएं और स्थिर रखें।\n3. चीरा न लगाएं, मुंह से जहर न चूसें और टाइट बैंडेज न बांधें।\n4. तुरंत एंटी-वेनम (ASV) युक्त निकटतम अस्पताल जाएं।\n\n🚨 आपातकाल में तुरंत 108 पर कॉल करें!"
+                    AppLanguage.ENGLISH -> "🐍 **Snake Bite Emergency Protocol**:\n\n1. **Keep Calm**: Reassure the victim and prevent panic to slow venom circulation.\n2. **Immobilize**: Keep the bitten limb still at or below heart level.\n3. **DO NOT**: Cut the wound, try to suck out venom, or apply a tourniquet.\n4. **Rapid Transport**: Rush immediately to the nearest hospital with Anti-Snake Venom (ASV).\n\n🚨 **Emergency Call**: Dial 108 for ambulance dispatch immediately."
+                }
+            }
+            lower.contains("burn") || lower.contains("కాలిన") || lower.contains("जल") -> {
+                return when (language) {
+                    AppLanguage.TELUGU -> "🔥 **కాలిన గాయాలకు ప్రథమ చికిత్స**:\n\n1. కాలిన ప్రాంతంపై కనీసం 10-20 నిమిషాలు చల్లటి పారుతున్న నీటిని పోయాలి.\n2. మంచు, టూత్‌పేస్ట్ లేదా నూనెలు పూయవద్దు.\n3. కాలిన చర్మంపై అతుక్కున్న బట్టలను బలవంతంగా లాగవద్దు.\n4. శుభ్రమైన వస్త్రంతో కప్పి సమీప ఆసుపత్రికి వెళ్లండి (108)."
+                    AppLanguage.HINDI -> "🔥 **जलने के घावों का प्राथमिक उपचार**:\n\n1. जले हुए स्थान पर 10-20 मिनट तक ठंडा बहता पानी (बर्फ नहीं) डालें।\n2. बर्फ, टूथपेस्ट या तेल न लगाएं।\n3. चिपके हुए कपड़ों को जबरन न हटाएं।\n4. साफ कपड़े से ढककर तुरंत अस्पताल जाएं।"
+                    AppLanguage.ENGLISH -> "🔥 **Burn Treatment Protocol**:\n\n1. **Cool Water**: Run cool tap water over the burn for 10-20 minutes.\n2. **Avoid Home Remedies**: Do NOT apply ice, butter, toothpaste, or ointments.\n3. **Cover**: Gently cover with a clean cloth or sterile dressing.\n4. **Seek Care**: For severe burns, visit the nearest emergency center (108)."
+                }
+            }
+            lower.contains("tip") || lower.contains("tips") || lower.contains("what to do") || lower.contains("how to") || lower.contains("guidance") -> {
+                return when (language) {
+                    AppLanguage.TELUGU -> "💡 **ఆరోగ్య చిట్కాలు & ప్రథమ చికిత్స మార్గదర్శి**:\n\n- తీవ్రమైన లక్షణాలు ఉంటే ఆలస్యం చేయకుండా 108 కు కాల్ చేయండి.\n- గాయాలు లేదా అత్యవసర పరిస్థితుల్లో ప్రథమ చికిత్స పాటించండి.\n- సమీప ఆసుపత్రి వివరాల కోసం హాస్పిటల్స్ ట్యాబ్ చూడండి."
+                    AppLanguage.HINDI -> "💡 **स्वास्थ्य टिप्स और प्राथमिक उपचार**:\n\n- गंभीर लक्षणों में तुरंत 108 पर कॉल करें।\n- प्राथमिक उपचार के नियमों का पालन करें।\n- नजदीकी अस्पताल के लिए हॉस्पिटल टैब देखें।"
+                    AppLanguage.ENGLISH -> "💡 **Health Tips & Emergency Guidance**:\n\n- **Assess & Stay Calm**: Evaluate the situation safely.\n- **First Response**: Clean wounds, cool burns, or immobilize limbs.\n- **Emergency Dispatch**: If symptoms are severe, contact 108 immediately."
+                }
+            }
+        }
+
         return when (language) {
             AppLanguage.TELUGU -> {
                 when {
-                    lower.contains("snake") || lower.contains("పాము") || lower.contains("सांप") || lower.contains("bite") || lower.contains("bit") -> {
-                        when (language) {
-                            AppLanguage.TELUGU -> "🐍 **పాము కాటు ప్రథమ చికిత్స మార్గదర్శి (వెబ్ శోధన)**:\n\n1. బాధితుడిని ప్రశాంతంగా ఉంచండి మరియు కంగారు పడకుండా చూడండి.\n2. కాటు వేసిన కాలు లేదా చేతిని కదలకుండా స్థిరంగా ఉంచండి.\n3. కాటుపై కట్టు కట్టడం, గాటు పెట్టడం లేదా విషం పీకడం వంటివి చేయవద్దు.\n4. వీలైనంత త్వరగా యాంటీ-స్నేక్ వెనం (ASV) అందుబాటులో ఉన్న సమీప ఆసుపత్రికి తరలించండి.\n\n🚨 అత్యవసర సహాయం కోసం వెంటనే 108 కు కాల్ చేయండి!"
-                            AppLanguage.HINDI -> "🐍 **सांप के काटने पर प्राथमिक उपचार (वेब सर्च)**:\n\n1. पीड़ित को शांत रखें और घबराने न दें।\n2. काटे गए अंग को बिल्कुल न हिलाएं और स्थिर रखें।\n3. चीरा न लगाएं, मुंह से जहर न चूसें और टाइट बैंडेज न बांधें।\n4. तुरंत एंटी-वेनम (ASV) युक्त निकटतम अस्पताल जाएं।\n\n🚨 आपातकाल में तुरंत 108 पर कॉल करें!"
-                            AppLanguage.ENGLISH -> "🐍 **Snake Bite Emergency Protocol (Web Search Grounded)**:\n\n1. **Keep Calm**: Reassure the victim and prevent panic to slow venom circulation.\n2. **Immobilize**: Keep the bitten limb still at or below heart level.\n3. **DO NOT**: Cut the wound, try to suck out venom, or apply a tourniquet.\n4. **Rapid Transport**: Rush immediately to the nearest hospital with Anti-Snake Venom (ASV).\n\n🚨 **Emergency Call**: Dial 108 for ambulance dispatch immediately."
-                        }
-                    }
-                    lower.contains("burn") || lower.contains("కాలిన") || lower.contains("जल") -> {
-                        when (language) {
-                            AppLanguage.TELUGU -> "🔥 **కాలిన గాయాలకు ప్రథమ చికిత్స (వెబ్ శోధన)**:\n\n1. కాలిన ప్రాంతంపై కనీసం 10-20 నిమిషాలు చల్లటి పారుతున్న నీటిని పోయాలి.\n2. మంచు, టూత్‌పేస్ట్ లేదా నూనెలు పూయవద్దు.\n3. కాలిన చర్మంపై అతుక్కున్న బట్టలను బలవంతంగా లాగవద్దు.\n4. శుభ్రమైన వస్త్రంతో కప్పి సమీప ఆసుపత్రికి వెళ్లండి (108)."
-                            AppLanguage.HINDI -> "🔥 **जलने के घावों का प्राथमिक उपचार (वेब सर्च)**:\n\n1. जले हुए स्थान पर 10-20 मिनट तक ठंडा बहता पानी (बर्फ नहीं) डालें।\n2. बर्फ, टूथपेस्ट या तेल न लगाएं।\n3. चिपके हुए कपड़ों को जबरन न हटाएं।\n4. साफ कपड़े से ढककर तुरंत अस्पताल जाएं।"
-                            AppLanguage.ENGLISH -> "🔥 **Burn Treatment Protocol (Web Search Grounded)**:\n\n1. **Cool Water**: Run cool tap water over the burn for 10-20 minutes.\n2. **Avoid Home Remedies**: Do NOT apply ice, butter, toothpaste, or ointments.\n3. **Cover**: Gently cover with a clean cloth or sterile dressing.\n4. **Seek Care**: For severe burns, visit the nearest emergency center (108)."
-                        }
-                    }
-                    lower.contains("tip") || lower.contains("tips") || lower.contains("what to do") || lower.contains("how to") || lower.contains("guidance") -> {
-                        when (language) {
-                            AppLanguage.TELUGU -> "💡 **ఆరోగ్య చిట్కాలు & ప్రథమ చికిత్స మార్గదర్శి (వెబ్ శోధన)**:\n\n- తీవ్రమైన లక్షణాలు ఉంటే ఆలస్యం చేయకుండా 108 కు కాల్ చేయండి.\n- గాయాలు లేదా అత్యవసర పరిస్థితుల్లో ప్రథమ చికిత్స పాటించండి.\n- సమీప ఆసుపత్రి వివరాల కోసం హాస్పిటల్స్ ట్యాబ్ చూడండి."
-                            AppLanguage.HINDI -> "💡 **स्वास्थ्य टिप्स और प्राथमिक उपचार (वेब सर्च)**:\n\n- गंभीर लक्षणों में तुरंत 108 पर कॉल करें।\n- प्राथमिक उपचार के नियमों का पालन करें।\n- नजदीकी अस्पताल के लिए हॉस्पिटल टैब देखें।"
-                            AppLanguage.ENGLISH -> "💡 **Health Tips & Emergency Guidance (Web Search Grounded)**:\n\nHere are verified medical and first-aid recommendations based on your query:\n- **Assess & Stay Calm**: Evaluate the situation safely.\n- **First Response**: Clean wounds, cool burns, or immobilize limbs.\n- **Emergency Dispatch**: If symptoms are severe, contact 108 immediately."
-                        }
-                    }
                     lower.contains("nearest") || lower.contains("సమీప") || lower.contains("దగ్గర") || lower.contains("closest") -> {
                         if (nearest != null) {
                             "మీ ప్రస్తుత స్థానానికి అతి సమీప ఆసుపత్రి: **${nearest.name}**.\n\n📍 దూరం: ${nearest.formattedDistance}\n🕐 స్టేటస్: ${if (nearest.isOpen == true) "ఓపెన్" else "24/7 అత్యవసర సేవలు"}\n📞 ఫోన్: ${nearest.phoneNumber ?: "108 అత్యవసరం"}\n\nదయచేసి తక్షణ సహాయానికి నావిగేషన్ లేదా కాల్ బటన్ ఉపయోగించండి."
@@ -254,7 +259,7 @@ class GeminiApiClient {
                         }
                     }
                     else -> {
-                        "नमस्ते! मैं आपका HealthAssist AI सहायक हूँ। आप मुझसे निकटतम अस्पतालों, सरकारी क्लीनिकों, यात्रा समय या आपातकालीन सहायता के बारे में पूछ सकते हैं।"
+                        "नमस्ते! मैं आपका AarogyaSathi AI सहायक हूँ। आप मुझसे निकटतम अस्पतालों, सरकारी क्लीनिकों, यात्रा समय या आपातकालीन सहायता के बारे में पूछ सकते हैं।"
                     }
                 }
             }
@@ -285,7 +290,7 @@ class GeminiApiClient {
                         }
                     }
                     else -> {
-                        "Hello! I am HealthAssist AI. Ask me about nearby hospitals, government facilities, travel times, or emergency medical centers. (Note: Non-diagnostic only)."
+                        "Hello! I am AarogyaSathi AI. Ask me about nearby hospitals, government facilities, travel times, or emergency medical centers. (Note: Non-diagnostic only)."
                     }
                 }
             }

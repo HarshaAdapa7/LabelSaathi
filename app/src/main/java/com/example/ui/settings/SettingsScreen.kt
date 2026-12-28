@@ -427,13 +427,13 @@ fun SettingsScreen(
                             .padding(18.dp)
                     ) {
                         Text(
-                            text = "About HealthAssist & Safety Notice",
+                            text = "About AarogyaSathi & Safety Notice",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "HealthAssist is a healthcare facility and emergency navigation assistant. It does not provide medical diagnoses or replace licensed physician care. For any acute health symptoms, contact 108 or visit an emergency hospital immediately.",
+                            text = "AarogyaSathi is a healthcare facility and emergency navigation assistant. It does not provide medical diagnoses or replace licensed physician care. For any acute health symptoms, contact 108 or visit an emergency hospital immediately.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 18.sp

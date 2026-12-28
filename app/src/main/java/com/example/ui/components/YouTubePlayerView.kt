@@ -164,11 +164,16 @@ fun PreloadedYouTubePlayer(
                                     isWebViewLoading = false
                                 }
                             }
+                            tag = selectedVideo.youtubeVideoId
                             loadDataWithBaseURL("https://www.youtube.com", embedHtml, "text/html", "UTF-8", null)
                         }
                     },
                     update = { webView ->
-                        webView.loadDataWithBaseURL("https://www.youtube.com", embedHtml, "text/html", "UTF-8", null)
+                        if (webView.tag != selectedVideo.youtubeVideoId) {
+                            isWebViewLoading = true
+                            webView.tag = selectedVideo.youtubeVideoId
+                            webView.loadDataWithBaseURL("https://www.youtube.com", embedHtml, "text/html", "UTF-8", null)
+                        }
                     }
                 )
             }

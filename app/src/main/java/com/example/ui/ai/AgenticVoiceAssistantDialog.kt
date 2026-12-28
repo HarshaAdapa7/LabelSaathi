@@ -147,7 +147,7 @@ fun AgenticVoiceAssistantDialog(
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "HealthAssist Agentic AI",
+                                    text = "AarogyaSathi Agentic AI",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 17.sp

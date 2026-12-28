@@ -8,6 +8,8 @@ import com.example.data.local.AppDatabase
 import com.example.data.local.PreferencesManager
 import com.example.data.local.SimCardManager
 import com.example.data.model.*
+import com.example.data.remote.SupabaseClient
+import com.example.data.remote.SupabaseSyncMergeHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,13 +26,15 @@ class MedicalReportsRepository(
     private val context: Context,
     private val db: AppDatabase,
     private val prefsManager: PreferencesManager,
-    private val simCardManager: SimCardManager
+    private val simCardManager: SimCardManager,
+    val supabaseClient: SupabaseClient = SupabaseClient(prefsManager)
 ) {
     private val reportsDir = File(context.filesDir, "medical_reports").apply {
         if (!exists()) mkdirs()
     }
     private val consolidatedJsonFile = File(reportsDir, "patient_health_records.json")
-    private val scannedDocsJsonFile = File(reportsDir, "mongodb_scanned_docs.json")
+    private val scannedDocsJsonFile = File(reportsDir, "supabase_scanned_docs.json")
+    private val legacyScannedDocsJsonFile = File(reportsDir, "mongodb_scanned_docs.json")
 
     private val _consolidatedRecordFlow = MutableStateFlow<ConsolidatedPatientHealthRecord?>(null)
     val consolidatedRecordFlow: StateFlow<ConsolidatedPatientHealthRecord?> = _consolidatedRecordFlow.asStateFlow()
@@ -46,34 +50,125 @@ class MedicalReportsRepository(
 
     suspend fun initializeAndLoad() {
         withContext(Dispatchers.IO) {
-            // Check if local storage has previously saved reports, if not initialize with default previous records
+            // Check if local storage has previously saved reports, migrating legacy cache if present
             if (!scannedDocsJsonFile.exists() || scannedDocsJsonFile.length() == 0L) {
-                saveDefaultScannedDocsToLocalFile()
+                if (legacyScannedDocsJsonFile.exists() && legacyScannedDocsJsonFile.length() > 0L) {
+                    legacyScannedDocsJsonFile.copyTo(scannedDocsJsonFile, overwrite = true)
+                } else {
+                    saveDefaultScannedDocsToLocalFile()
+                }
             }
             refreshConsolidatedReport(isOnlineSync = false)
         }
     }
 
-    suspend fun syncWithMongoDbAtlas(endpointUrl: String? = null): Boolean {
+    suspend fun syncWithSupabase(
+        supabaseUrl: String? = null,
+        supabaseAnonKey: String? = null
+    ): Boolean {
         return withContext(Dispatchers.IO) {
             _isSyncingFlow.value = true
-            // Connecting to: mongodb+srv://m4upgraded124_db_user:<AfBUzFVEZ45KKh3g>@healthcarecluster.k0nyyfn.mongodb.net/?appName=HealthcareCluster
-            // Database: healthcare_db
-            val targetUrl = endpointUrl ?: prefsManager.getMongoDbEndpointUrl()
-            try {
-                // In production, performs HTTP GET to the user's MongoDB Atlas webhook/REST API endpoint.
-                // We test network availability and update cached documents or fallback to local files.
-                kotlinx.coroutines.delay(1200) // Realistic network sync roundtrip
+            if (!supabaseUrl.isNullOrBlank()) {
+                prefsManager.setSupabaseUrl(supabaseUrl)
+            }
+            if (!supabaseAnonKey.isNullOrBlank()) {
+                prefsManager.setSupabaseAnonKey(supabaseAnonKey)
+            }
 
-                // Load existing or updated documents and consolidate with latest appointments & alarm data
-                refreshConsolidatedReport(isOnlineSync = true)
-                _lastSyncStatusFlow.value = "MongoDB Atlas Sync Successful • Real-Time Data Active"
-                _isSyncingFlow.value = false
-                true
-            } catch (e: Exception) {
-                // Fallback to local storage folder data
+            if (!supabaseClient.isConfigured()) {
                 refreshConsolidatedReport(isOnlineSync = false)
-                _lastSyncStatusFlow.value = "Offline Mode • Showing Local Mobile Storage Folder Data"
+                _lastSyncStatusFlow.value = "Supabase Not Configured • Using Local Offline Cache"
+                _isSyncingFlow.value = false
+                return@withContext false
+            }
+
+            if (!supabaseClient.isSignedIn()) {
+                refreshConsolidatedReport(isOnlineSync = false)
+                _lastSyncStatusFlow.value = "Sign in on Profile tab to sync with Supabase • Local Cache Active"
+                _isSyncingFlow.value = false
+                return@withContext false
+            }
+
+            try {
+                supabaseClient.refreshSessionIfNeeded()
+                val activeSim = simCardManager.getActiveSim()
+                val patientPhone = activeSim.phoneNumber
+                val profile = PatientProfileSummary(
+                    fullName = prefsManager.getUserProfileName(),
+                    activePhoneNumber = patientPhone,
+                    selectedSimSlot = "${activeSim.displayName} (${activeSim.carrierName})",
+                    bloodGroup = prefsManager.getUserBloodGroup(),
+                    age = prefsManager.getUserAge(),
+                    gender = prefsManager.getUserGender()
+                )
+                val localDocs = loadScannedDocsFromLocalFile()
+                val medications = db.medicationDao().getAllMedicationsOnce()
+                val appointments = db.appointmentDao().getAllAppointmentsOnce()
+                val checkups = db.checkupDao().getAllCheckupsOnce()
+
+                // 1. Push local records
+                val profileResult = supabaseClient.upsertPatientProfile(profile)
+                val docsPushResult = supabaseClient.upsertMedicalReports(patientPhone, localDocs)
+                val medsPushResult = supabaseClient.upsertMedications(patientPhone, medications)
+                val apptsPushResult = supabaseClient.upsertAppointments(patientPhone, appointments)
+                val checkupsPushResult = supabaseClient.upsertCheckups(patientPhone, checkups)
+
+                // 2. Pull remote records & merge non-destructively into local storage / Room
+                val remoteDocsResult = supabaseClient.fetchMedicalReports(patientPhone)
+                val remoteMedsResult = supabaseClient.fetchMedications(patientPhone)
+                val remoteApptsResult = supabaseClient.fetchAppointments(patientPhone)
+                val remoteCheckupsResult = supabaseClient.fetchCheckups(patientPhone)
+
+                val remoteDocs = remoteDocsResult.getOrNull()
+                if (remoteDocs != null && remoteDocs.isNotEmpty()) {
+                    val mergedById = LinkedHashMap<String, ScannedMedicalDoc>()
+                    remoteDocs.forEach { mergedById[it.id] = it }
+                    localDocs.forEach { if (!mergedById.containsKey(it.id)) mergedById[it.id] = it }
+                    saveScannedDocsToLocalFile(mergedById.values.toList())
+                }
+
+                remoteMedsResult.getOrNull()?.let { remoteMeds ->
+                    SupabaseSyncMergeHelper.findMissingMedications(medications, remoteMeds).forEach {
+                        db.medicationDao().insertMedication(it)
+                    }
+                }
+                remoteApptsResult.getOrNull()?.let { remoteAppts ->
+                    SupabaseSyncMergeHelper.findMissingAppointments(appointments, remoteAppts).forEach {
+                        db.appointmentDao().insertAppointment(it)
+                    }
+                }
+                remoteCheckupsResult.getOrNull()?.let { remoteCheckups ->
+                    SupabaseSyncMergeHelper.findMissingCheckups(checkups, remoteCheckups).forEach {
+                        db.checkupDao().insertCheckup(it)
+                    }
+                }
+
+                val allResults = listOf(
+                    profileResult, docsPushResult, medsPushResult, apptsPushResult, checkupsPushResult,
+                    remoteDocsResult, remoteMedsResult, remoteApptsResult, remoteCheckupsResult
+                )
+                val anySuccess = allResults.any { it.isSuccess }
+                val firstError = allResults.firstOrNull { it.isFailure }?.exceptionOrNull()?.message
+
+                if (anySuccess && firstError == null) {
+                    refreshConsolidatedReport(isOnlineSync = true)
+                    _lastSyncStatusFlow.value = "Supabase Bidirectional Sync Complete"
+                    _isSyncingFlow.value = false
+                    true
+                } else if (anySuccess) {
+                    refreshConsolidatedReport(isOnlineSync = true)
+                    _lastSyncStatusFlow.value = "Supabase Partial Sync • $firstError"
+                    _isSyncingFlow.value = false
+                    true
+                } else {
+                    refreshConsolidatedReport(isOnlineSync = false)
+                    _lastSyncStatusFlow.value = "Offline / Sync Error • ${firstError ?: "Using Local Cache"}"
+                    _isSyncingFlow.value = false
+                    false
+                }
+            } catch (e: Exception) {
+                refreshConsolidatedReport(isOnlineSync = false)
+                _lastSyncStatusFlow.value = "Offline Mode • Showing Local Mobile Storage Cache"
                 _isSyncingFlow.value = false
                 false
             }
@@ -132,7 +227,7 @@ class MedicalReportsRepository(
             }
 
             val timestamp = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
-            val sourceText = if (isOnlineSync) "MongoDB Atlas (Online Real-Time Database)" else "Local Mobile Storage Cache (Internal Folder)"
+            val sourceText = if (isOnlineSync) "Supabase (Online PostgreSQL Database)" else "Local Mobile Storage Cache (Internal Folder)"
 
             // Build AI Assistant Context String
             val aiSummary = buildString {
@@ -192,9 +287,12 @@ class MedicalReportsRepository(
     }
 
     private fun saveDefaultScannedDocsToLocalFile() {
-        val defaultDocs = getDefaultScannedDocs()
+        saveScannedDocsToLocalFile(getDefaultScannedDocs())
+    }
+
+    private fun saveScannedDocsToLocalFile(docs: List<ScannedMedicalDoc>) {
         val jsonArray = JSONArray()
-        for (doc in defaultDocs) {
+        for (doc in docs) {
             val obj = JSONObject().apply {
                 put("id", doc.id)
                 put("documentTitle", doc.documentTitle)
@@ -254,7 +352,7 @@ class MedicalReportsRepository(
                     prescribingDoctor = obj.optString("prescribingDoctor", "Dr. K. Srinivas Rao"),
                     extractionDate = obj.optString("extractionDate", "15 Feb 2026"),
                     ocrConfidencePercent = obj.optDouble("ocrConfidencePercent", 98.4).toFloat(),
-                    documentScanUrl = obj.optString("documentScanUrl", "https://mongodb.atlas/records/vault_001.pdf"),
+                    documentScanUrl = obj.optString("documentScanUrl", ""),
                     clinicalDiagnosis = obj.optString("clinicalDiagnosis", "Stable Normal Parameters"),
                     findings = findingsList,
                     doctorAdvice = obj.optString("doctorAdvice", "Maintain balanced low-sodium diet and hydrate regularly."),
@@ -351,14 +449,14 @@ class MedicalReportsRepository(
     private fun getDefaultScannedDocs(): List<ScannedMedicalDoc> {
         return listOf(
             ScannedMedicalDoc(
-                id = "doc_mongo_001",
+                id = "doc_sample_001",
                 documentTitle = "Complete Blood Count (CBC) & Metabolic Panel",
                 category = "LAB_REPORT",
                 hospitalOrLabName = "Apollo Diagnostics Central Lab",
                 prescribingDoctor = "Dr. K. Srinivas Rao (MD, General Physician)",
                 extractionDate = "18 Feb 2026",
                 ocrConfidencePercent = 99.1f,
-                documentScanUrl = "https://cloud.mongodb.com/medical_docs/cbc_feb2026.pdf",
+                documentScanUrl = "",
                 clinicalDiagnosis = "Mild microcytic anemia, normal white cell count, healthy liver & renal profile.",
                 findings = listOf(
                     ExtractedFinding("Hemoglobin", "13.6 g/dL", "13.0 - 17.0 g/dL", "NORMAL"),
@@ -371,14 +469,14 @@ class MedicalReportsRepository(
                 rawExtractedText = "PATIENT: Phani Kumar | LAB: Apollo Diagnostics | CBC Panel normal | Fasting sugar 102 mg/dL"
             ),
             ScannedMedicalDoc(
-                id = "doc_mongo_002",
+                id = "doc_sample_002",
                 documentTitle = "Chest Digital X-Ray (PA View) & Spirometry",
                 category = "RADIOLOGY_SCAN",
                 hospitalOrLabName = "Yashoda Hospitals Department of Radiology",
                 prescribingDoctor = "Dr. P. Rajeshwar Reddy (Pulmonologist)",
                 extractionDate = "10 Jan 2026",
                 ocrConfidencePercent = 98.7f,
-                documentScanUrl = "https://cloud.mongodb.com/medical_docs/xray_chest_jan2026.dcm",
+                documentScanUrl = "",
                 clinicalDiagnosis = "Clear lung fields, normal cardiothoracic ratio, no active bronchopulmonary infiltration.",
                 findings = listOf(
                     ExtractedFinding("Lungs Parenchyma", "Clear, No active infiltrates", "Clear", "NORMAL"),
@@ -389,14 +487,14 @@ class MedicalReportsRepository(
                 rawExtractedText = "DIGITAL CHEST RADIOGRAPH: Normal bronchovascular markings. Both costophrenic angles sharp."
             ),
             ScannedMedicalDoc(
-                id = "doc_mongo_003",
+                id = "doc_sample_003",
                 documentTitle = "Lipid & Cholesterol Profile + HbA1c",
                 category = "LAB_REPORT",
                 hospitalOrLabName = "Care Hospitals Pathology Center",
                 prescribingDoctor = "Dr. M. Sunita Reddy (Cardiologist)",
                 extractionDate = "04 Dec 2025",
                 ocrConfidencePercent = 97.9f,
-                documentScanUrl = "https://cloud.mongodb.com/medical_docs/lipid_hba1c_dec2025.pdf",
+                documentScanUrl = "",
                 clinicalDiagnosis = "Optimal lipid control, HbA1c indicates prediabetes range (5.8%).",
                 findings = listOf(
                     ExtractedFinding("HbA1c (Glycated Hb)", "5.8%", "< 5.7%", "ATTENTION"),
@@ -409,14 +507,14 @@ class MedicalReportsRepository(
                 rawExtractedText = "LIPID PROFILE: Total Cholesterol 172, HDL 48, LDL 98, Triglycerides 130, HbA1c 5.8%"
             ),
             ScannedMedicalDoc(
-                id = "doc_mongo_004",
+                id = "doc_sample_004",
                 documentTitle = "12-Lead Electrocardiogram (ECG) Report",
                 category = "DISCHARGE_SUMMARY",
                 hospitalOrLabName = "KIMS Heart & Vascular Institute",
                 prescribingDoctor = "Dr. K. Srinivas Rao (Cardiologist)",
                 extractionDate = "22 Nov 2025",
                 ocrConfidencePercent = 99.4f,
-                documentScanUrl = "https://cloud.mongodb.com/medical_docs/ecg_nov2025.pdf",
+                documentScanUrl = "",
                 clinicalDiagnosis = "Normal sinus rhythm, heart rate 72 bpm, no ST-T wave abnormalities.",
                 findings = listOf(
                     ExtractedFinding("Heart Rate", "72 bpm", "60 - 100 bpm", "NORMAL"),
@@ -450,45 +548,21 @@ class MedicalReportsRepository(
                 prescribingDoctor = doctorName,
                 extractionDate = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date()),
                 ocrConfidencePercent = 99.2f,
-                documentScanUrl = "https://cloud.mongodb.com/healthcare_db/uploaded_${System.currentTimeMillis()}.pdf",
+                documentScanUrl = "",
                 clinicalDiagnosis = diagnosis,
                 findings = findings,
                 doctorAdvice = advice,
                 rawExtractedText = rawText
             )
             currentDocs.add(0, newDoc)
-
-            val jsonArray = JSONArray()
-            for (doc in currentDocs) {
-                val obj = JSONObject().apply {
-                    put("id", doc.id)
-                    put("documentTitle", doc.documentTitle)
-                    put("category", doc.category)
-                    put("hospitalOrLabName", doc.hospitalOrLabName)
-                    put("prescribingDoctor", doc.prescribingDoctor)
-                    put("extractionDate", doc.extractionDate)
-                    put("ocrConfidencePercent", doc.ocrConfidencePercent)
-                    put("documentScanUrl", doc.documentScanUrl)
-                    put("clinicalDiagnosis", doc.clinicalDiagnosis)
-                    put("doctorAdvice", doc.doctorAdvice)
-                    put("rawExtractedText", doc.rawExtractedText)
-
-                    val findingsArr = JSONArray()
-                    for (f in doc.findings) {
-                        val fObj = JSONObject().apply {
-                            put("testOrMetricName", f.testOrMetricName)
-                            put("measuredValue", f.measuredValue)
-                            put("normalReferenceRange", f.normalReferenceRange)
-                            put("status", f.status)
-                        }
-                        findingsArr.put(fObj)
-                    }
-                    put("findings", findingsArr)
-                }
-                jsonArray.put(obj)
+            saveScannedDocsToLocalFile(currentDocs)
+            if (supabaseClient.isConfigured()) {
+                val activePhone = simCardManager.getActiveSim().phoneNumber
+                val pushed = supabaseClient.upsertMedicalReports(activePhone, listOf(newDoc)).isSuccess
+                refreshConsolidatedReport(isOnlineSync = pushed)
+            } else {
+                refreshConsolidatedReport(isOnlineSync = false)
             }
-            scannedDocsJsonFile.writeText(jsonArray.toString(2))
-            refreshConsolidatedReport(isOnlineSync = true)
         }
     }
 }

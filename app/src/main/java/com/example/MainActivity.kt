@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -75,7 +76,8 @@ class MainActivity : ComponentActivity() {
         ReminderNotificationHelper.createNotificationChannels(applicationContext)
 
         setContent {
-            MyApplicationTheme {
+            val themeMode by viewModel.themeMode.collectAsState()
+            MyApplicationTheme(themeMode = themeMode) {
                 MainAppContent(viewModel = viewModel)
             }
         }
@@ -125,9 +127,22 @@ fun MainAppContent(viewModel: AppViewModel) {
         }
     }
 
-    // If a subscreen is active, render it directly
-    if (currentSubScreen != null) {
-        when (currentSubScreen) {
+    // Proper Android system Back / predictive back gesture handling for state-driven screens
+    BackHandler(enabled = currentSubScreen != null) {
+        viewModel.navigateToSubScreen(null)
+    }
+
+    BackHandler(enabled = currentSubScreen == null && screenState != ScreenState.MAIN_TABS && (screenState != ScreenState.LANGUAGE_SELECTION || isOnboarded)) {
+        screenState = ScreenState.MAIN_TABS
+    }
+
+    BackHandler(enabled = currentSubScreen == null && screenState == ScreenState.MAIN_TABS && activeTab != MainTab.HOME) {
+        viewModel.switchTab(MainTab.HOME)
+    }
+
+    val subScreen = currentSubScreen
+    if (subScreen != null) {
+        when (subScreen) {
             SubScreen.MEDICATIONS -> {
                 MedicationScreen(
                     viewModel = viewModel,
@@ -185,7 +200,6 @@ fun MainAppContent(viewModel: AppViewModel) {
                     onBackClick = { viewModel.navigateToSubScreen(null) }
                 )
             }
-            null -> {}
         }
         return
     }

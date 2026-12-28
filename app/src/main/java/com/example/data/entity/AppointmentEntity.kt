@@ -10,7 +10,7 @@ data class AppointmentEntity(
     val doctorName: String,
     val specialty: String = "",
     val hospitalClinicName: String = "",
-    val appointmentDate: String = "2026-09-01", // YYYY-MM-DD
+    val appointmentDate: String = "", // YYYY-MM-DD
     val appointmentTime: String = "10:00", // HH:mm
     val locationAddress: String = "",
     val doctorPhone: String = "",

@@ -58,7 +58,7 @@ fun ReportsScreen(
 
     var activeSection by remember { mutableStateOf(ReportSection.SCANNED_DOCS) }
     var selectedDocForDetail by remember { mutableStateOf<ScannedMedicalDoc?>(null) }
-    var showMongoConfigDialog by remember { mutableStateOf(false) }
+    var showSupabaseConfigDialog by remember { mutableStateOf(false) }
     var showJsonModal by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -73,7 +73,7 @@ fun ReportsScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "MongoDB Atlas & Local Mobile Offline Vault",
+                            text = "Supabase & Local Mobile Offline Vault",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -91,7 +91,7 @@ fun ReportsScreen(
                     IconButton(
                         onClick = { viewModel.syncMedicalReports() },
                         enabled = !isSyncing,
-                        modifier = Modifier.testTag("sync_mongodb_btn")
+                        modifier = Modifier.testTag("sync_supabase_btn")
                     ) {
                         if (isSyncing) {
                             CircularProgressIndicator(
@@ -102,19 +102,19 @@ fun ReportsScreen(
                         } else {
                             Icon(
                                 Icons.Default.Refresh,
-                                contentDescription = "Sync MongoDB",
+                                contentDescription = "Sync Supabase",
                                 tint = HealthTeal
                             )
                         }
                     }
 
                     IconButton(
-                        onClick = { showMongoConfigDialog = true },
-                        modifier = Modifier.testTag("mongo_config_btn")
+                        onClick = { showSupabaseConfigDialog = true },
+                        modifier = Modifier.testTag("supabase_config_btn")
                     ) {
                         Icon(
                             Icons.Outlined.Dns,
-                            contentDescription = "MongoDB Endpoint",
+                            contentDescription = "Supabase Config",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -656,16 +656,17 @@ fun ReportsScreen(
         )
     }
 
-    // --- MongoDB Atlas Config Dialog ---
-    if (showMongoConfigDialog) {
-        var endpointInput by remember { mutableStateOf("https://data.mongodb-api.com/app/medical_vault/sync") }
+    // --- Supabase Config Dialog ---
+    if (showSupabaseConfigDialog) {
+        var urlInput by remember { mutableStateOf(viewModel.getSavedSupabaseUrl()) }
+        var anonKeyInput by remember { mutableStateOf(viewModel.getSavedSupabaseAnonKey()) }
         AlertDialog(
-            onDismissRequest = { showMongoConfigDialog = false },
+            onDismissRequest = { showSupabaseConfigDialog = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Dns, contentDescription = null, tint = HealthTeal)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("MongoDB Atlas Sync Configuration", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Supabase Sync Configuration", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             },
             text = {
@@ -674,17 +675,27 @@ fun ReportsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Connect your medical documents scanner website to sync extracted records automatically with MongoDB Atlas:",
+                        text = "Enter your Supabase Project URL and public anon/publishable key to sync medical reports, medications, and appointments:",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     OutlinedTextField(
-                        value = endpointInput,
-                        onValueChange = { endpointInput = it },
-                        label = { Text("MongoDB Atlas REST Endpoint / Webhook") },
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        label = { Text("Supabase Project URL") },
+                        placeholder = { Text("https://your-project.supabase.co") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = anonKeyInput,
+                        onValueChange = { anonKeyInput = it },
+                        label = { Text("Supabase Anon Key") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
                     )
 
                     Surface(
@@ -699,7 +710,7 @@ fun ReportsScreen(
                                 color = HealthTeal
                             )
                             Text(
-                                text = "When no internet network is available, HealthAssist automatically caches and serves records from your device's internal local folder (/medical_reports/patient_health_records.json).",
+                                text = "When offline or unconfigured, AarogyaSathi caches and serves records locally from /medical_reports/patient_health_records.json.",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -710,8 +721,8 @@ fun ReportsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.syncMedicalReports(endpointInput)
-                        showMongoConfigDialog = false
+                        viewModel.syncMedicalReports(urlInput, anonKeyInput)
+                        showSupabaseConfigDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = HealthTeal)
                 ) {
@@ -719,7 +730,7 @@ fun ReportsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showMongoConfigDialog = false }) {
+                TextButton(onClick = { showSupabaseConfigDialog = false }) {
                     Text("Cancel")
                 }
             }

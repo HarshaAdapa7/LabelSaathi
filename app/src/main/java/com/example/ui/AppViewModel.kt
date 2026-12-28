@@ -75,17 +75,34 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _doctorUsername = MutableStateFlow("")
     val doctorUsername: StateFlow<String> = _doctorUsername.asStateFlow()
 
-    fun loginDoctor(user: String, pass: String): Boolean {
-        val cleanUser = user.trim().lowercase()
-        if ((cleanUser == "doctor" || cleanUser == "dr. kumar" || cleanUser == "kumar" || cleanUser == "dr kumar" || cleanUser == "dr.kumar") && pass.trim() == "doc123") {
-            _isDoctorLoggedIn.value = true
-            _doctorUsername.value = "Dr. Kumar"
-            return true
+    fun loginDoctorWithSupabase(
+        email: String,
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isBlank() || password.isBlank()) {
+            onResult(false, "Please enter your email and password.")
+            return
         }
-        return false
+        if (!supabaseClient.isConfigured()) {
+            onResult(false, "Supabase is not configured. Add SUPABASE_URL and SUPABASE_ANON_KEY in .env or Reports settings.")
+            return
+        }
+        viewModelScope.launch {
+            val result = supabaseClient.signInWithEmailPassword(cleanEmail, password)
+            result.onSuccess { session ->
+                _isDoctorLoggedIn.value = true
+                _doctorUsername.value = session.email
+                onResult(true, null)
+            }.onFailure { err ->
+                onResult(false, err.message ?: "Invalid credentials. Please try again.")
+            }
+        }
     }
 
     fun logoutDoctor() {
+        supabaseClient.signOut()
         _isDoctorLoggedIn.value = false
         _doctorUsername.value = ""
     }
@@ -97,7 +114,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         patientPhone: String,
         patientLocation: String,
         diseaseDescription: String,
-        date: String = "2026-09-01",
+        date: String = ReminderScheduler.getTodayDateString(),
         time: String = "10:00"
     ) {
         viewModelScope.launch {
@@ -145,9 +162,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // SIM Card & Profile Management
+    // SIM Card, Profile & Supabase Client Management
+    private val secureSessionStore = com.example.data.local.SecureSessionStore(application)
+    val supabaseClient = com.example.data.remote.SupabaseClient(prefsManager, secureSessionStore)
     val simCardManager = SimCardManager(application, prefsManager)
-    val medicalReportsRepository = MedicalReportsRepository(application, db, prefsManager, simCardManager)
+    val medicalReportsRepository = MedicalReportsRepository(application, db, prefsManager, simCardManager, supabaseClient)
 
     private val _availableSims = MutableStateFlow<List<SimCardInfo>>(emptyList())
     val availableSims: StateFlow<List<SimCardInfo>> = _availableSims.asStateFlow()
@@ -167,7 +186,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _userGender = MutableStateFlow(prefsManager.getUserGender())
     val userGender: StateFlow<String> = _userGender.asStateFlow()
 
-    // Medical Reports & MongoDB Sync State
+    // Medical Reports & Supabase Sync State
+    val supabaseUserEmail: StateFlow<String?> = supabaseClient.currentUserEmail
     val consolidatedReport: StateFlow<ConsolidatedPatientHealthRecord?> = medicalReportsRepository.consolidatedRecordFlow
     val rawJsonReport: StateFlow<String> = medicalReportsRepository.rawJsonReportFlow
     val isReportSyncing: StateFlow<Boolean> = medicalReportsRepository.isSyncingFlow
@@ -794,7 +814,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val phone = prefsManager.getEmergencyContactPhone()
         val loc = currentLocation.value
         val mapsLink = "https://maps.google.com/?q=${loc.latitude},${loc.longitude}"
-        val message = "🚨 EMERGENCY SOS! I need urgent medical assistance. My live GPS location is: $mapsLink (${loc.addressName}). Sent via HealthAssist."
+        val message = "🚨 EMERGENCY SOS! I need urgent medical assistance. My live GPS location is: $mapsLink (${loc.addressName}). Sent via AarogyaSathi."
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("smsto:${Uri.encode(phone)}")
             putExtra("sms_body", message)
@@ -804,6 +824,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             context.startActivity(intent)
         } catch (e: Exception) {
             // If direct smsto intent is not handled, fallback to ACTION_VIEW
+            val fallbackIntent = Intent(Intent.ACTION_VIEW).apply {
+                data = Uri.parse("sms:$phone?body=${Uri.encode(message)}")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            try {
+                context.startActivity(fallbackIntent)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun sendCaregiverCheckInSms(context: Context, message: String) {
+        val phone = prefsManager.getEmergencyContactPhone()
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("smsto:${Uri.encode(phone)}")
+            putExtra("sms_body", message)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
             val fallbackIntent = Intent(Intent.ACTION_VIEW).apply {
                 data = Uri.parse("sms:$phone?body=${Uri.encode(message)}")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -854,11 +894,67 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // --- Medical Reports & MongoDB Atlas Sync ---
+    // --- Medical Reports & Supabase Sync ---
 
-    fun syncMedicalReports(endpointUrl: String? = null) {
+    fun getSavedSupabaseUrl(): String = supabaseClient.getSupabaseUrl()
+
+    fun getSavedSupabaseAnonKey(): String = supabaseClient.getSupabaseAnonKey()
+
+    fun isSupabaseSignedIn(): Boolean = supabaseClient.isSignedIn()
+
+    fun signInWithSupabase(
+        email: String,
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isBlank() || password.isBlank()) {
+            onResult(false, "Please enter your email and password.")
+            return
+        }
         viewModelScope.launch {
-            medicalReportsRepository.syncWithMongoDbAtlas(endpointUrl)
+            val result = supabaseClient.signInWithEmailPassword(cleanEmail, password)
+            result.onSuccess {
+                medicalReportsRepository.syncWithSupabase()
+                onResult(true, "Signed in as $cleanEmail")
+            }.onFailure { err ->
+                onResult(false, err.message ?: "Sign in failed.")
+            }
+        }
+    }
+
+    fun signUpWithSupabase(
+        email: String,
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isBlank() || password.length < 6) {
+            onResult(false, "Enter a valid email and password (min 6 characters).")
+            return
+        }
+        viewModelScope.launch {
+            val result = supabaseClient.signUpWithEmailPassword(cleanEmail, password)
+            result.onSuccess { msg ->
+                if (supabaseClient.isSignedIn()) {
+                    medicalReportsRepository.syncWithSupabase()
+                }
+                onResult(true, msg)
+            }.onFailure { err ->
+                onResult(false, err.message ?: "Sign up failed.")
+            }
+        }
+    }
+
+    fun signOutSupabase() {
+        supabaseClient.signOut()
+        _isDoctorLoggedIn.value = false
+        _doctorUsername.value = ""
+    }
+
+    fun syncMedicalReports(supabaseUrl: String? = null, supabaseAnonKey: String? = null) {
+        viewModelScope.launch {
+            medicalReportsRepository.syncWithSupabase(supabaseUrl, supabaseAnonKey)
         }
     }
 

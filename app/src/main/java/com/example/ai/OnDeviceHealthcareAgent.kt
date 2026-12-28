@@ -110,7 +110,7 @@ class OnDeviceHealthcareAgent : LocalAIEngine {
         val contextInfo = medicalContext?.ifBlank { null } ?: "No previous medical reports loaded."
         val response = when (language) {
             AppLanguage.TELUGU -> """
-📋 మీ ఇంటిగ్రేటెడ్ మెడికల్ రిపోర్ట్ సారాంశం (MongoDB & లోకల్ స్టోరేజ్):
+📋 మీ ఇంటిగ్రేటెడ్ మెడికల్ రిపోర్ట్ సారాంశం (Supabase & లోకల్ స్టోరేజ్):
 
 $contextInfo
 
@@ -118,7 +118,7 @@ $contextInfo
             """.trimIndent()
 
             AppLanguage.HINDI -> """
-📋 आपकी एकीकृत मेडिकल रिपोर्ट सारांश (MongoDB और लोकल स्टोरेज):
+📋 आपकी एकीकृत मेडिकल रिपोर्ट सारांश (Supabase और लोकल स्टोरेज):
 
 $contextInfo
 
@@ -126,7 +126,7 @@ $contextInfo
             """.trimIndent()
 
             AppLanguage.ENGLISH -> """
-📋 Integrated Patient Health Record Summary (MongoDB Atlas & Local Offline Storage):
+📋 Integrated Patient Health Record Summary (Supabase & Local Offline Storage):
 
 $contextInfo
 
@@ -157,9 +157,9 @@ $contextInfo
 
     private fun generateSafetyResponse(language: AppLanguage): StructuredAIOutput {
         val msg = when (language) {
-            AppLanguage.TELUGU -> "⚠️ భద్రతా హెచ్చరిక: HealthAssist అనేది నాన్-డయాగ్నస్టిక్ సహాయక యాప్. మేము వ్యాధులను నిర్ధారించము, మందులను సూచించము లేదా మోతాదులను మార్చము. దయచేసి అర్హత కలిగిన వైద్యుడిని సంప్రదించండి లేదా అత్యవసర పరిస్థితుల్లో 108 కు కాల్ చేయండి."
-            AppLanguage.HINDI -> "⚠️ सुरक्षा सूचना: HealthAssist एक गैर-निदान (non-diagnostic) सहायक है। हम बीमारी का निदान, दवाई की सिफारिश या खुराक में बदलाव नहीं करते हैं। कृपया डॉक्टर से सलाह लें या आपातकाल में 108 पर कॉल करें।"
-            AppLanguage.ENGLISH -> "⚠️ Safety Notice: HealthAssist is a non-diagnostic healthcare reminder assistant. We do not diagnose illnesses, prescribe medications, or alter dosages. Please consult a qualified doctor or call 108 for medical advice."
+                            AppLanguage.TELUGU -> "⚠️ భద్రతా హెచ్చరిక: AarogyaSathi అనేది నాన్-డయాగ్నస్టిక్ సహాయక యాప్. మేము వ్యాధులను నిర్ధారించము, మందులను సూచించము లేదా మోతాదులను మార్చము. దయచేసి అర్హత కలిగిన వైద్యుడిని సంప్రదించండి లేదా అత్యవసర పరిస్థితుల్లో 108 కు కాల్ చేయండి."
+                            AppLanguage.HINDI -> "⚠️ सुरक्षा सूचना: AarogyaSathi एक गैर-निदान (non-diagnostic) सहायक है। हम बीमारी का निदान, दवाई की सिफारिश या खुराक में बदलाव नहीं करते हैं। कृपया डॉक्टर से सलाह लें या आपातकाल में 108 पर कॉल करें।"
+                            AppLanguage.ENGLISH -> "⚠️ Safety Notice: AarogyaSathi is a non-diagnostic healthcare reminder assistant. We do not diagnose illnesses, prescribe medications, or alter dosages. Please consult a qualified doctor or call 108 for medical advice."
         }
         return StructuredAIOutput(
             intent = IntentType.SAFETY_ALERT,
@@ -234,7 +234,7 @@ $contextInfo
         return StructuredAIOutput(
             intent = IntentType.FIRST_AID_INFO,
             conversationalResponse = responseText,
-            rawJson = """{"intent": "FIRST_AID_INFO", "query": "$raw"}"""
+            rawJson = """{"intent": "FIRST_AID_INFO", "query": "${escapeJson(raw)}"}"""
         )
     }
 
@@ -322,12 +322,12 @@ $contextInfo
         {
             "intent": "CREATE_REMINDER",
             "reminderType": "MEDICATION",
-            "medicineName": "$medicineName",
-            "dosage": "$dosage",
-            "time": "$time",
-            "frequency": "$frequency",
-            "startDate": "$startDate",
-            "endDate": "$endDate",
+            "medicineName": "${escapeJson(medicineName.orEmpty())}",
+            "dosage": "${escapeJson(dosage)}",
+            "time": "${escapeJson(time.orEmpty())}",
+            "frequency": "${escapeJson(frequency)}",
+            "startDate": "${escapeJson(startDate)}",
+            "endDate": "${escapeJson(endDate)}",
             "durationDays": $durationDays,
             "needsConfirmation": true,
             "missingFields": []
@@ -371,10 +371,10 @@ $contextInfo
         {
             "intent": "CREATE_REMINDER",
             "reminderType": "APPOINTMENT",
-            "doctorName": "$doctorName",
-            "hospitalName": "$hospitalName",
-            "appointmentDate": "$apptDate",
-            "appointmentTime": "$apptTime",
+            "doctorName": "${escapeJson(doctorName)}",
+            "hospitalName": "${escapeJson(hospitalName)}",
+            "appointmentDate": "${escapeJson(apptDate)}",
+            "appointmentTime": "${escapeJson(apptTime)}",
             "needsConfirmation": true,
             "missingFields": []
         }
@@ -414,9 +414,9 @@ $contextInfo
         {
             "intent": "CREATE_REMINDER",
             "reminderType": "CHECKUP",
-            "checkupType": "$checkupType",
-            "checkupDate": "$checkupDate",
-            "checkupTime": "$checkupTime",
+            "checkupType": "${escapeJson(checkupType)}",
+            "checkupDate": "${escapeJson(checkupDate)}",
+            "checkupTime": "${escapeJson(checkupTime)}",
             "intervalsConfig": "30d,7d,1d,1h",
             "needsConfirmation": true,
             "missingFields": []
@@ -527,7 +527,7 @@ $contextInfo
             missingFields = emptyList(),
             needsConfirmation = true,
             conversationalResponse = confMsg,
-            rawJson = """{"intent": "CREATE_REMINDER", "medicineName": "$medicine", "time": "$time", "duration": $duration}"""
+            rawJson = """{"intent": "CREATE_REMINDER", "medicineName": "${escapeJson(medicine ?: "")}", "time": "${escapeJson(time ?: "")}", "duration": $duration}"""
         )
     }
 
@@ -708,13 +708,28 @@ $contextInfo
                 val m = p.matcher(lower)
                 if (m.find()) {
                     val day = m.group(1)?.toIntOrNull() ?: 15
-                    val year = 2026
+                    val year = Calendar.getInstance().get(Calendar.YEAR)
                     return String.format(Locale.ROOT, "%04d-%02d-%02d", year, mNum, day)
                 }
             }
         }
 
         return null
+    }
+
+    private fun escapeJson(value: String): String {
+        val sb = StringBuilder(value.length + 8)
+        for (ch in value) {
+            when (ch) {
+                '\\' -> sb.append("\\\\")
+                '"' -> sb.append("\\\"")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
     }
 
     private fun extractCheckupType(raw: String, lower: String): String {
